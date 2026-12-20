@@ -1,0 +1,40 @@
+{
+  "format": 1,
+  "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+  "created": "2026-12-11T15:34:12Z",
+  "harness": {
+    "name": "evidence-loop-gpt-oss-v2",
+    "model_api": "google-cloud/gpt-oss-120b",
+    "tree": "529242975ef13633d854030e434ef0979e94b79500f6d7d2e890b6cd5e824437",
+    "files": {
+      ".gitattributes": "100644 5333078125b32bff0d2f9e0ee443ca0e33eb027e",
+      ".gitignore": "100644 591209c24a2f3e839718dd0ec7ae4a981a727ca6",
+      "LICENSE": "100644 261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "README.md": "100644 2e10c2ce050e04c4a9bf564704296a9161102ac0",
+      "harness.py": "100644 d8b12fdea70e85b1ac31fa128e179942e314d94f",
+      "prompts.py": "100644 79254ea4c711ae4855ffd69c7751878fbe00aeec",
+      "requirements.txt": "100644 34597320f0895f3088421260ef6b2b2b6d24fc88",
+      "serve.py": "100644 612c9ac3646bce48938d554706e20b97282221b2",
+      "submission.yaml": "100644 effd525aa4d19da6c258ca960f467c6c206423e8",
+      "taskbridge.py": "100644 26cc3d6cf8dbcaed859731ce9a6881f4ca8bfe40"
+    },
+    "commit": "c31bf40961afeec41554bee5d6ace575ca8c9988",
+    "dirty": false
+  },
+  "tasks": {
+    "data-center-site-model": {
+      "run": "gpt-oss-first-artifacts",
+      "trial": "data-center-site-model__eBFddai",
+      "ended": "ok",
+      "reward": 0.0,
+      "tree": "529242975ef13633d854030e434ef0979e94b79500f6d7d2e890b6cd5e824437",
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "files": {
+        "app/files/frontier__DCBim__p6_002/submission/model.ifc": "2c61ab68abbfc56b860771189803d7e79607b42d"
+      },
+      "final_message": "1310d3cdad7bc8a147502ba1793efb9d5308fa87",
+      "deleted": [],
+      "skipped": []
+    }
+  }
+}
