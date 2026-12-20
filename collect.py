@@ -1,0 +1,164 @@
+"""Read project evidence inside the isolated task container."""
+from pathlib import Path
+import os, re, json, sys, subprocess, shutil, itertools
+from xml.etree import ElementTree
+from zipfile import ZipFile
+
+"""DXF model-space plan extraction. Drawing units only, not circuit lengths."""
+from pathlib import Path
+from collections import defaultdict,Counter
+import math,json
+
+def measure(p):
+    if p.stat().st_size>25000000:return {}
+    lines=p.read_bytes().decode('utf8',errors='replace').splitlines()
+    pairs=list(zip((x.strip() for x in lines[::2]),lines[1::2]))
+    paths=[]
+    texts=[]
+    errors=Counter()
+    unit='unspecified'
+    kind=''
+    fields=defaultdict(list)
+    entity=False
+    def record():
+        if not entity or fields.get('67',['0'])[0].strip()=='1':return
+        layer=fields.get('8',['0'])[0]
+        if kind in ('TEXT','MTEXT','ATTRIB'):
+            texts.append((layer,float(fields['10'][0]),float(fields['20'][0]),''.join(fields['3']+fields['1'])[:220]))
+        if kind not in ('LINE','LWPOLYLINE'):return
+        if kind=='LINE':
+            pts=[(float(fields[x][0]),float(fields[y][0])) for x,y in [('10','20'),('11','21')]]
+        else:
+            pts=list(zip(map(float,fields['10']),map(float,fields['20'])))
+            if int(fields.get('70',['0'])[0])&1: pts.append(pts[0])
+            if any(float(b) for b in fields['42']):
+                errors['arc_bulge_skipped']+=1
+                return
+        if len(pts)<2:return
+        length=sum(math.dist(a,b) for a,b in zip(pts,pts[1:]))
+        paths.append(dict(layer=layer,vertices=pts,drawing_length=round(length,6)))
+    for i,(code,val) in enumerate(pairs+[('0','EOF')]):
+        if code=='9' and val=='$INSUNITS' and i+1<len(pairs):
+            unit=pairs[i+1][1].strip()
+        if code=='0':
+            try:record()
+            except (IndexError,ValueError):errors[kind]+=1
+            kind=val.strip()
+            fields.clear()
+            if kind=='ENDSEC':entity=False
+        elif kind=='SECTION' and code=='2':
+            entity=val.strip()=='ENTITIES'
+        else:fields[code].append(val)
+    return dict(file=str(p),INSUNITS=unit,lines=paths,annotations=texts,skipped=dict(errors))
+
+"""Identify routed plan segments and labeled vertical distances in common units."""
+import re
+
+def link_paths(docs):
+    candidates=defaultdict(list)
+    vertical=defaultdict(list)
+    for doc in docs:
+        if not doc or doc['INSUNITS']!='2':continue
+        name=Path(doc['file']).name
+        if re.search('superseded|obsolete|void',name,re.I):continue
+        for seg in doc['lines']:
+            hit=re.search(r'(?:^|[-_ ])(?:route|rte|run)[-_ ](.+)$',seg['layer'],re.I)
+            if hit:
+                candidates[hit[1].upper()].append((name,seg['drawing_length']))
+        for _,x,y,text in doc['annotations']:
+            m=re.fullmatch(r'\s*([\w.-]+)\s+(?:rise|vertical)\s*[:=]?\s*(\d+(?:\.\d+)?)\s*(?:ft|feet|\x27)\s*',text,re.I)
+            if m: vertical[m[1].upper()].append((name,float(m[2])))
+    for key,records in sorted(candidates.items()):
+        if len(records)!=1 or len(vertical[key])!=1:continue
+        source,h=records[0]
+        other,v=vertical[key][0]
+        yield dict(label=key,plan_ft=h,rise_ft=v,distance_ft=round(h+v,6),plan=source,riser=other)
+
+
+def terms(s):
+    return set(re.findall('[a-z0-9]{3,}',s.lower())) - set("the project for and from this task work file files all not with under any first read that required one see you task your into each must use are here will".split())
+
+def extract(p):
+    ext=p.suffix.lower()
+    if ext=='.pdf' and shutil.which('pdftotext'):
+        return subprocess.run(['pdftotext','-f','1','-l','10',str(p),'-'],capture_output=True,timeout=8).stdout[:90000].decode(errors='ignore')
+    if ext=='.docx':
+        with ZipFile(p) as doc:
+            tree=ElementTree.fromstring(doc.read('word/document.xml'))
+            return '\n'.join(' '.join(n.itertext()) for n in tree.iter() if n.tag.endswith('}p'))
+    if ext=='.xlsx':
+        import openpyxl
+        book=openpyxl.load_workbook(p,read_only=True,data_only=True)
+        parts=[]
+        for ws in book.worksheets[:8]:
+            parts.append('SHEET '+ws.title)
+            for r in ws.iter_rows(max_row=48,max_col=22,values_only=True):
+                text='|'.join('' if x is None else str(x) for x in r).rstrip('|')
+                if text: parts.append(text[:600])
+        book.close()
+        return '\n'.join(parts)
+    if ext in ('.png','.jpg','.jpeg') and shutil.which('tesseract'):
+        return subprocess.run(['tesseract',str(p),'stdout'],capture_output=True,timeout=10).stdout.decode(errors='ignore')
+    if ext=='.dxf':
+        data=p.read_bytes()[:2000000].decode(errors='ignore').splitlines()
+        return '\n'.join(data[i+1] for i in range(len(data)-1) if data[i].strip()=='1' and len(data[i+1])>3)
+    if ext not in ('.txt','.csv','.md','.json','.tsv','.rst','.xml','.log','.ifc'):return ''
+    data=p.read_bytes()[:110000].decode('utf-8-sig',errors='replace')
+    if ext=='.json':
+        return json.dumps(json.loads(data),ensure_ascii=False,separators=(',',':'))
+    return data
+
+def main():
+    brief,mode=sys.argv[1:3]
+    keywords=terms(brief)
+    roots=[Path.cwd()] if str(Path.cwd()).startswith(('/filesystem','/app/files','/workspace')) else []
+    for s in ['/filesystem','/app/files']:
+        if not roots and Path(s).is_dir():roots.append(Path(s))
+    if not roots and Path.cwd()!=Path('/'): roots.append(Path.cwd())
+    files={}
+    for root in roots:
+        for folder,dirs,names in os.walk(root):
+            dirs[:]=[x for x in sorted(dirs) if not x.startswith('.') and x.lower() not in {'tests','verifier','node_modules','output','submission','__pycache__'}]
+            if len(files)>1800: break
+            for name in sorted(names):
+                p=Path(folder)/name
+                if p.is_symlink() or name.lower() in {'task.md','instruction.md'} or p.suffix.lower() not in (
+                     '.csv','.pdf','.docx','.xlsx','.txt','.md','.json','.tsv','.dxf','.ifc','.png','.jpg','.jpeg','.log'):continue
+                files.setdefault(name,p)
+    def rank(p):
+        s=str(p).lower()
+        return (10*(p.name.lower() in brief.lower())+4*len(terms(p.stem)&keywords)+
+                len(terms(str(p.parent))&keywords)+3*bool(re.search('template|contract|schedule|register|criteria|brief',s))
+                -12*bool(re.search('archive|superseded|obsolete',s)))
+    ordered=sorted(files.values(),key=rank,reverse=True)
+    if mode=='.zip' and re.search(r'circuit|conductor|riser|cable',brief,re.I):
+        docs=[]
+        for p in [f for f in ordered if f.suffix.lower()=='.dxf'][:28]:
+            try: docs.append(measure(p))
+            except (OSError,ValueError): continue
+        links=list(link_paths(docs))
+        if links:
+            Path('/tmp/plan_lengths.json').write_text(json.dumps(links))
+            print('Measured plan and vertical pairs in /tmp/plan_lengths.json. Fields:',links[0])
+            print('Plan + rise in feet before other allowances:',', '.join(v['label']+'='+str(v['distance_ft']) for v in links)[:900])
+    print('Inventory (ranked):',', '.join(p.name for p in ordered[:44])[:1100])
+    for p in ordered[:(5 if mode=='.ifc' else 15)]:
+        try:
+            if p.stat().st_size>24_000_000: continue
+            data=extract(p)
+            if not data:continue
+            lines=[' '.join(l.split()) for l in data.splitlines() if l.strip()]
+            if mode=='.ifc':
+                if p.suffix.lower()=='.json':
+                    data=data[:6200]+' ... '+data[-1450:] if len(data)>7650 else data
+                elif p.suffix.lower()=='.md':
+                    data='\n'.join(l for l in lines if re.search('property|pset|network|identity|IfcText|IfcReal|IfcInteger|[Ss]torey|[Ff]loor|[Hh]eight',l))[:1750]
+                else:continue
+            else:
+                top=sorted(enumerate(lines),key=lambda item:len(terms(item[1])&keywords),reverse=True)[:6]
+                pick=sorted({0,1,*[i for i,l in top]})
+                data='\n'.join(lines[i][:280] for i in pick if i<len(lines))[:780]
+            print('\nSOURCE',p, '\n'+data)
+        except Exception as exc:
+            print(p.name,'unavailable',type(exc).__name__)
+if __name__=='__main__': main()

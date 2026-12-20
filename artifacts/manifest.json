@@ -1,38 +1,100 @@
 {
   "format": 1,
   "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
-  "created": "2026-12-11T15:34:12Z",
+  "created": "2026-12-20T07:41:11Z",
   "harness": {
-    "name": "evidence-loop-gpt-oss-v2",
+    "name": "evidence-loop-gpt-oss-v9",
     "model_api": "google-cloud/gpt-oss-120b",
-    "tree": "529242975ef13633d854030e434ef0979e94b79500f6d7d2e890b6cd5e824437",
+    "tree": "9e9942988b5556e15d5e41ca7038ddb64dbd39316c181f0a72611eca00aaeda0",
     "files": {
       ".gitattributes": "100644 5333078125b32bff0d2f9e0ee443ca0e33eb027e",
       ".gitignore": "100644 591209c24a2f3e839718dd0ec7ae4a981a727ca6",
       "LICENSE": "100644 261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
-      "README.md": "100644 2e10c2ce050e04c4a9bf564704296a9161102ac0",
-      "harness.py": "100644 d8b12fdea70e85b1ac31fa128e179942e314d94f",
-      "prompts.py": "100644 79254ea4c711ae4855ffd69c7751878fbe00aeec",
-      "requirements.txt": "100644 34597320f0895f3088421260ef6b2b2b6d24fc88",
-      "serve.py": "100644 612c9ac3646bce48938d554706e20b97282221b2",
-      "submission.yaml": "100644 effd525aa4d19da6c258ca960f467c6c206423e8",
+      "README.md": "100644 53a9a6ccc1a9651f3fe7794be8e944f2e605f66e",
+      "collect.py": "100644 20f706f97776a66785f290f5fd5659cdc6639550",
+      "delivery.py": "100644 c8efd35c8125c4371329a25dcad81fb4f28e2851",
+      "design.py": "100644 f8858acb11ec7a370a014413fe1958043ae4ff61",
+      "drawing_reader.py": "100644 3f21323fbd7241515d1ddcaa77ea682eb1e93f44",
+      "exports.py": "100644 a7cadccac5e69f3f80f4a2471774053f38202207",
+      "harness.py": "100644 eacade2c447f4e64656863de33d6dc3039af88fd",
+      "install_data.py": "100644 b1010b8ed00dbb07b9bbe47c768180a0b8223f8c",
+      "parcel.py": "100644 8b3aeb781c4dc0c1ee7bfc6f1307e589dbf4bfc5",
+      "production.py": "100644 da793309eb18b9a87845fc1bfaa1c1b9d9bc16fd",
+      "prompts.py": "100644 1f1d8ef5ef1472882c2bee9a3ca1a48e8dde933d",
+      "requirements.txt": "100644 ce3f4e531d4fdb854418e33fa7625959959a9daf",
+      "serve.py": "100644 d2248b82521cf3ac71824bc6316412cd9629defa",
+      "submission.yaml": "100644 7856ba7800d2dab71ccc2b8c4c989c42f0c14cd8",
       "taskbridge.py": "100644 26cc3d6cf8dbcaed859731ce9a6881f4ca8bfe40"
     },
-    "commit": "c31bf40961afeec41554bee5d6ace575ca8c9988",
+    "commit": "bf76f9d99b22dd1732315031214f5c234c48ab5d",
     "dirty": false
   },
   "tasks": {
     "data-center-site-model": {
-      "run": "gpt-oss-first-artifacts",
-      "trial": "data-center-site-model__eBFddai",
+      "run": "repair-v9a",
+      "trial": "data-center-site-model__X2qRCf7",
       "ended": "ok",
-      "reward": 0.0,
-      "tree": "529242975ef13633d854030e434ef0979e94b79500f6d7d2e890b6cd5e824437",
+      "reward": 0.147,
+      "tree": "9e9942988b5556e15d5e41ca7038ddb64dbd39316c181f0a72611eca00aaeda0",
       "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
       "files": {
-        "app/files/frontier__DCBim__p6_002/submission/model.ifc": "2c61ab68abbfc56b860771189803d7e79607b42d"
+        "app/files/frontier__DCBim__p6_002/submission/model.ifc": "49d5bbf34274341bb75f930fdfa4e9f234ed637e"
       },
-      "final_message": "1310d3cdad7bc8a147502ba1793efb9d5308fa87",
+      "final_message": "3d9933f8420d779b2dc0a63d98a88ba477b8b07c",
+      "deleted": [],
+      "skipped": []
+    },
+    "data-hall-mep-routing": {
+      "run": "repair-v9a",
+      "trial": "data-hall-mep-routing__giEXJEN",
+      "ended": "harness: NonZeroAgentExitCodeError",
+      "reward": 0.0,
+      "tree": "9e9942988b5556e15d5e41ca7038ddb64dbd39316c181f0a72611eca00aaeda0",
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "files": {},
+      "final_message": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "deleted": [],
+      "skipped": []
+    },
+    "landscape-sheet-revision": {
+      "run": "repair-v9a",
+      "trial": "landscape-sheet-revision__YHt7zu8",
+      "ended": "ok",
+      "reward": 0.025974,
+      "tree": "9e9942988b5556e15d5e41ca7038ddb64dbd39316c181f0a72611eca00aaeda0",
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "files": {
+        "app/files/output/review.docx": "8ff53a782902099a5f423e610e55c55704904d4b"
+      },
+      "final_message": "6ac2b665771ba800def991f2875b5dc185cffd0c",
+      "deleted": [],
+      "skipped": []
+    },
+    "lv-cable-sizing": {
+      "run": "repair-v9a",
+      "trial": "lv-cable-sizing__V76g2sg",
+      "ended": "ok",
+      "reward": 0.0,
+      "tree": "9e9942988b5556e15d5e41ca7038ddb64dbd39316c181f0a72611eca00aaeda0",
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "files": {
+        "filesystem/electrical__lv_cable_sizing__blind/output/submission.zip": "b0a79675680015e505aa8cd40ac7065912bdf435"
+      },
+      "final_message": "35f67446a7d4389fc0e5eea3b94ef12b36de6b31",
+      "deleted": [],
+      "skipped": []
+    },
+    "wind-diaphragm-shear": {
+      "run": "repair-v9a",
+      "trial": "wind-diaphragm-shear__r46sMey",
+      "ended": "ok",
+      "reward": 0.0,
+      "tree": "9e9942988b5556e15d5e41ca7038ddb64dbd39316c181f0a72611eca00aaeda0",
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "files": {
+        "filesystem/final_batch4__structural_task5_wind_diaphragm_shear__blind/output/submission.zip": "48c8c03c6717695f9fea8d3ff924103465323d74"
+      },
+      "final_message": "9179d10bf26dffabf1590361af407d0bf52cc40e",
       "deleted": [],
       "skipped": []
     }

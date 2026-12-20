@@ -16,6 +16,7 @@ from PIL import Image, ImageOps
 
 from prompts import BASELINE, REVIEWER, ROUTES, WORKER
 import taskbridge
+from delivery import destinations, excerpt
 
 
 def schema(tool_name, description, required, **properties):
@@ -38,8 +39,11 @@ FILE_TOOLS = [
            ["command"], command=STRING, seconds={"type": "integer"}),
     schema("read_text", "Read a bounded excerpt with line numbers from a project text file.",
            ["path"], path=STRING, start={"type": "integer"}, lines={"type": "integer"}),
-    schema("write_text", "Write UTF-8 text to the stated path, creating parents; overwrites.",
-           ["path", "text"], path=STRING, text=STRING),
+    schema("read_json", "Read a JSON file by pointer. Omit pointers to list root keys or count array entries. "
+           "Pass pointers such as /equipment/0/capacity to read specific fields.",
+           ["path"], path=STRING, pointers=STRINGS),
+    schema("write_text", "Write UTF-8 text to the stated path, creating parents. Overwrite first, then append any later chunks.",
+           ["path", "text"], path=STRING, text=STRING, append={"type": "boolean"}),
     schema("inspect", "Reopen and check output paths, archive contents, or basic file format.",
            ["paths"], paths=STRINGS),
 ]
@@ -58,6 +62,40 @@ MCP_TOOLS = [
     schema("mcp_call", "Call a discovered app tool with its documented input arguments as JSON.",
            ["server", "name", "arguments"], server=STRING, name=STRING, arguments=STRING),
 ]
+
+READ_JSON = """
+import json, pathlib, sys
+
+path = pathlib.Path(sys.argv[1])
+if path.stat().st_size > 16_000_000:
+    sys.exit('JSON file exceeds the 16 MB read limit. Use a targeted shell query.')
+root = json.loads(path.read_text(encoding='utf-8-sig'))
+
+for pointer in json.loads(sys.argv[2]) or ['']:
+    value = root
+    try:
+        if pointer and not pointer.startswith('/'):
+            raise ValueError('pointer must start with /')
+        for token in pointer.split('/')[1:]:
+            token = token.replace('~1', '/').replace('~0', '~')
+            if isinstance(value, list):
+                if not token or not token.isascii() or not token.isdecimal():
+                    raise ValueError('array index must be a nonnegative integer')
+                value = value[int(token)]
+            else:
+                value = value[token]
+        raw = json.dumps(value, ensure_ascii=False, separators=(',', ':'))
+        if not pointer or len(raw) > 1200:
+            if isinstance(value, dict):
+                value = {'key_count': len(value), 'keys': [key[:80] for key in list(value)[:20]]}
+            elif isinstance(value, list):
+                value = {'items': len(value)}
+            elif isinstance(value, str) and len(raw) > 1200:
+                value = {'characters': len(value), 'excerpt': value[:250]}
+        print(json.dumps([pointer, value], ensure_ascii=False, separators=(',', ':')))
+    except (IndexError, KeyError, TypeError, ValueError) as error:
+        print(json.dumps([pointer, f'Unable to read pointer: {error}'], ensure_ascii=False))
+"""
 
 INSPECT = """
 import csv, json, pathlib, stat, sys, zipfile
@@ -85,13 +123,22 @@ for value in sys.argv[1:]:
             with zipfile.ZipFile(path) as archive:
                 entries = archive.infolist()
                 names = archive.namelist()
+                if not any(not e.is_dir() and e.file_size for e in entries):
+                    raise ValueError('archive has no nonempty files')
+                if len(names) != len(set(names)):
+                    raise ValueError('duplicate archive member')
+                if any(n.startswith('/') or '..' in pathlib.PurePosixPath(n).parts for n in names):
+                    raise ValueError('invalid member path')
                 roots = {'.docx': 'word/document.xml', '.xlsx': 'xl/workbook.xml',
                          '.pptx': 'ppt/presentation.xml', '.odt': 'content.xml',
                          '.ods': 'content.xml'}
                 if suffix in roots:
                     part = archive.getinfo(roots[suffix])
                     if part.file_size <= 16_000_000:
-                        ElementTree.fromstring(archive.read(part))
+                        root = ElementTree.fromstring(archive.read(part))
+                        if suffix == '.docx' and not any(t.strip() for t in root.itertext()) and not any(
+                                n.startswith('word/media/') for n in names):
+                            raise ValueError('blank document body')
                 if sum(e.file_size for e in entries) < 100_000_000 and archive.testzip():
                     raise ValueError('CRC mismatch')
                 detail = f'{len(names)} members: {names[:12]}'
@@ -108,6 +155,35 @@ for value in sys.argv[1:]:
                 if (b'ISO-10303-21;' not in head or b'FILE_SCHEMA' not in head
                         or b'END-ISO-10303-21;' not in stream.read()):
                     raise ValueError('IFC STEP header, schema or trailer missing')
+                if size <= 16000000:
+                    import re
+                    data = path.read_bytes().upper()
+                    entities = re.findall(rb'#[0-9]+\\s*=\\s*(IFC[A-Z0-9_]+)\\s*[(]', data)
+                    solids = sum(e in {b'IFCEXTRUDEDAREASOLID', b'IFCFACETEDBREP', b'IFCTRIANGULATEDFACESET'} for e in entities)
+                    if not any(e in entities for e in (b'IFCSHAPEREPRESENTATION',b'IFCPRODUCTDEFINITIONSHAPE')):
+                        raise ValueError('IFC has no shape representation. Check for an empty starter or missing geometry')
+                    print(json.dumps([value,'IFC inventory',{'buildings':entities.count(b'IFCBUILDING'),
+                        'storeys':entities.count(b'IFCBUILDINGSTOREY'),'common_solid_types':solids}]))
+                    # Strip STEP strings and comments before resolving entity references.
+                    clean = re.sub(rb"'(?:[^']|'')*'|/\\*.*?\\*/", b"''", data, flags=re.S)
+                    pairs = re.findall(rb'#(\\d+)\\s*=\\s*(IFC[A-Z0-9_]+)\\s*[(]', clean)
+                    types = dict(pairs)
+                    if len(types) != len(pairs):
+                        raise ValueError('duplicate IFC entity number')
+                    if entities.count(b'IFCPROJECT') != 1:
+                        raise ValueError('Expected one IfcProject for a complete model. Check project root and units.')
+                    if b'IFCBUILDING' in entities and b'IFCRELAGGREGATES' not in entities:
+                        raise ValueError('Buildings without spatial aggregation. Check spatial parents.')
+                    if re.search(rb'IFC[A-Z0-9_]+#\\d+', clean):
+                        raise ValueError('Malformed inline IFC entity reference. Use a STEP instance number.')
+                    missing = set(re.findall(rb'#(\\d+)', clean)) - types.keys()
+                    if missing:
+                        raise ValueError('undefined IFC references: ' + str(sorted(missing)[:6]))
+                    for key, context in re.findall(rb'#(\\d+)\\s*=\\s*IFCSHAPEREPRESENTATION\\s*[(]\\s*#(\\d+)', clean):
+                        if types[context] not in (b'IFCREPRESENTATIONCONTEXT', b'IFCGEOMETRICREPRESENTATIONCONTEXT',
+                                                  b'IFCGEOMETRICREPRESENTATIONSUBCONTEXT'):
+                            raise ValueError(f'Shape #{key.decode()} requires a representation context, '
+                                             f'found {types[context].decode()} at #{context.decode()}')
                 detail = str(head.split(b'FILE_SCHEMA', 1)[1].split(b';', 1)[0][:100])
         elif suffix == '.json' and size < 16_000_000:
             with path.open(encoding='utf-8-sig') as stream:
@@ -186,6 +262,13 @@ for root in roots:
 state = {}
 for path in sorted(candidates):
     try:
+        if path.is_dir() and not path.is_symlink():
+            import itertools
+            for child in itertools.islice(path.rglob('*'), 128):
+                if child.is_file() and not child.is_symlink():
+                    info = child.stat()
+                    state[str(child)] = [info.st_size, str(info.st_mtime_ns)]
+            continue
         if not path.is_file() or path.is_symlink():
             continue
         info = path.stat()
@@ -214,6 +297,7 @@ class Budget:
 
 BUDGETS = {
     "baseline": Budget(52, 0, 0, 12000),
+    "pilot": Budget(12, 2, 3, 2400),
     "lean": Budget(52, 0, 0, 12000),
     "balanced": Budget(52, 4, 8, 12000),
     "continuation": Budget(64, 0, 0, 12000),
@@ -306,24 +390,8 @@ def routing(instruction):
 
 
 def output_paths(instruction):
-    """Find explicitly named files in deliverable directories of the task brief."""
-    candidates = re.finditer(r"`([/\w .-]{2,260})`", instruction)
-    outputs = {"output", "outputs", "deliverables", "submission"}
-    paths = []
-    for match in candidates:
-        path = PurePosixPath(match[1])
-        if not path.suffix or ".." in path.parts:
-            continue
-        if path.is_absolute() and path.parts[1] not in {"app", "filesystem"}:
-            continue
-        in_output_dir = outputs.intersection(part.lower() for part in path.parent.parts)
-        prefix = instruction[max(0, match.start() - 72):match.start()]
-        explicitly_created = re.search(
-            r"\b(?:write|save|create|produce|deliver|emit)\b[^.!?`\n]{0,54}$", prefix, flags=re.I,
-        )
-        if in_output_dir or explicitly_created:
-            paths.append(path.as_posix())
-    return list(dict.fromkeys(paths))[:12]
+    # Monitor the highest-ranked path. A changed auxiliary file cannot clear this check.
+    return destinations(instruction)[:1]
 
 
 async def file_state(session, paths, deadline):
@@ -347,6 +415,16 @@ def has_changed_output(initial, current):
 
 class ModelError(Exception):
     pass
+
+
+def rejected_tool_call(response):
+    if response.status_code != 400:
+        return False
+    try:
+        error = response.json().get("error") or {}
+        return error.get("code") == "tool_use_failed" or bool(error.get("failed_generation"))
+    except (ValueError, AttributeError):
+        return False
 
 
 class Model:
@@ -384,12 +462,15 @@ class Model:
                                              "cache_control": {"type": "ephemeral"}}],
                     }
         payload = {"model": self.name, "messages": messages, "max_tokens": self.budget.tokens}
+        if getattr(self, "response_format", None):
+            payload["response_format"] = self.response_format
         if tools:
             payload.update(tools=tools, tool_choice="auto")
         effort = os.environ.get("PLE_EFFORT")
         if effort:
             payload["reasoning_effort"] = effort
         deadline = monotonic() + seconds
+        retried_tool_call = False
         for backoff in (2, 5, 15, None):
             remaining = deadline - monotonic()
             if remaining <= 0:
@@ -402,6 +483,17 @@ class Model:
                     )
                 if response.status_code < 400:
                     break
+                if tools and backoff is not None and not retried_tool_call and rejected_tool_call(response):
+                    retried_tool_call = True
+                    payload["messages"] = [*messages, message(
+                        "user", "The last tool call could not be parsed. Use one short call with "
+                                "valid JSON arguments. For long text, write one chunk at a time and "
+                                "use append for later chunks of the same file.",
+                    )]
+                    if self.name.lower().endswith("gpt-oss-120b"):
+                        payload["reasoning_effort"] = "low"
+                    await self.session.log("Retrying once after an invalid generated tool call")
+                    continue
                 if response.status_code not in {408, 429, 500, 502, 503, 504}:
                     raise ModelError(f"model rejected request (HTTP {response.status_code})")
             except (TimeoutError, httpx.TransportError):
@@ -437,9 +529,21 @@ class Tools:
         self.clients = {}
         self.catalogs = {}
         self.outputs = []
+        self.reads = {}
+        self.consulted = False
 
     async def execute(self, name, args):
         try:
+            if name in ("read_text", "read_json", "view", "mcp_call", "bash"):
+                self.consulted = True
+            if name in ("read_text", "read_json"):
+                key = (name, json.dumps(args, sort_keys=True))
+                self.reads[key] = self.reads.get(key, 0) + 1
+                if self.reads[key] > 2:
+                    return ("Repeated identical read. Use a narrower field or range, or calculate "
+                            "from the source with Python and save a draft now."), None
+            elif name in ("write_text", "bash", "mcp_call"):
+                self.reads.clear()
             if name == "bash":
                 return result_text(await self.session.exec(
                     args["command"], whole(args.get("seconds"), 120, 5, 600),
@@ -454,8 +558,18 @@ class Tools:
                     f"NR >= {start + count} {{exit}}' < {path}", 20,
                 )
                 return result_text(result), None
+            if name == "read_json":
+                pointers = args.get("pointers", [])
+                if not isinstance(pointers, list) or any(type(pointer) is not str for pointer in pointers):
+                    raise ValueError("pointers must be a list of strings")
+                return result_text(await self.session.exec(
+                    python_command(READ_JSON, args["path"], encoded(pointers[:4])), 20,
+                )), None
             if name == "write_text":
-                size = await self.session.write_file(args["path"], args["text"])
+                append = args.get("append", False)
+                if type(append) is not bool:
+                    raise ValueError("append must be a boolean")
+                size = await self.session.write_file(args["path"], args["text"], append=append)
                 return f"Wrote {size} bytes to {args['path']}", None
             if name == "inspect":
                 return result_text(await self.session.exec(
@@ -634,6 +748,7 @@ async def loop(model, executor, messages, schemas, turns, deadline):
                         raise TimeoutError
                     async with asyncio.timeout_at(deadline):
                         text, image = await executor.execute(name, args)
+                        text = clip(text, max(1800, model.max_context // 3))
                 except (TypeError, ValueError, TimeoutError) as exc:
                     text, image = f"Action was not completed: {type(exc).__name__}", None
             if image:
@@ -677,6 +792,18 @@ async def solve(session):
             tools.append(CHECKPOINT)
         context = f"Project workdir: {workdir}\n\nTask instruction:\n{instruction}"
         paths = output_paths(instruction) if profile != "baseline" and seconds > 90 else []
+        if profile != "baseline":
+            if paths:
+                context += "\nLikely primary destination, verify against task: " + encoded(paths)
+            if len(instruction) > max_context // 2:
+                # Keep the full original brief available in the task shell.
+                try:
+                    await session.write_file("/tmp/engineering-brief.txt", instruction, append=False)
+                    context = (f"Project workdir: {workdir}\nRead the full instructions at "
+                               "/tmp/engineering-brief.txt with tools before deciding. Selected excerpts:\n"
+                               + excerpt(instruction, max_context//3))
+                except taskbridge.TaskError:
+                    pass
         initial_files = await file_state(session, paths, end - reserve)
         hint = routing(instruction)
         if hint and profile != "baseline":
@@ -686,22 +813,34 @@ async def solve(session):
                 inventory = result_text(await session.exec(INVENTORY, 12))
             except taskbridge.TaskError:
                 inventory = "Inventory unavailable; inspect the workspace directly."
-            context += "\n\nInitial workspace inventory (relative paths, size in bytes):\n" + inventory
+            context += "\n\nInitial workspace inventory (relative paths, size in bytes):\n" + clip(inventory, max_context // 8)
         thread = [message("system", worker), message("user", context)]
         summary = ""
         try:
-            retry_turns = 4 if initial_files is not None else 0
+            retry_turns = min(4, budget.work // 4) if initial_files is not None else 0
             worker_deadline = end - reserve
             summary = await loop(model, executor, thread, tools, budget.work - retry_turns, worker_deadline)
             if initial_files is not None and worker_deadline - monotonic() > 45:
                 current = await file_state(session, paths, worker_deadline)
-                if current is not None and not has_changed_output(initial_files, current):
-                    await session.log("Requested outputs were still absent or unchanged at handoff")
+                changed = [p for p, info in (current or {}).items()
+                           if info[0] and initial_files.get(p) != info]
+                problems = ""
+                if changed:
+                    observations, _ = await executor.execute("inspect", {"paths": changed[:8]})
+                    if "check failed" in observations:
+                        problems = clip(observations, 1100)
+                    executor.outputs = list(dict.fromkeys(changed + executor.outputs))
+                if changed and not executor.consulted:
+                    problems += (" No project query was attempted after inventory. Consult the controlling "
+                                 "documents and check actual design values against them before returning.")
+                if current is not None and (not changed or problems):
+                    await session.log("Primary output failed the handoff check")
                     if summary:
                         thread.append(message("assistant", summary))
                     thread.append(message(
-                        "user", "The workspace check found that these explicitly named outputs "
-                                "are missing or unchanged from the initial project: " + encoded(paths)
+                        "user", ("Fix the following file integrity failures first. " + problems if problems else
+                                "The workspace check found that these explicitly named outputs "
+                                "are missing or unchanged from the initial project: " + encoded(paths))
                                 + ". Use your tools now to produce the best supported deliverable. "
                                 "If you cannot complete it, identify the missing work explicitly.",
                     ))
@@ -709,6 +848,13 @@ async def solve(session):
                     if correction:
                         summary = correction
                     final_state = await file_state(session, paths, worker_deadline)
+                    if final_state is not None:
+                        modified = [p for p, info in final_state.items() if info[0] and initial_files.get(p) != info]
+                        if modified:
+                            executor.outputs = list(dict.fromkeys(modified + executor.outputs))
+                            checked, _ = await executor.execute("inspect", {"paths": modified[:8]})
+                            if "check failed" in checked:
+                                summary = (summary + "\nUnresolved output checks: " + clip(checked, 700)).strip()
                     if final_state is not None and not has_changed_output(initial_files, final_state):
                         summary = (summary + "\n\nWorkspace check: explicitly named outputs "
                                    "remain absent or unchanged.").strip()
@@ -723,11 +869,13 @@ async def solve(session):
         observations = "No filesystem paths were recorded at checkpoint."
         if executor.outputs:
             observations, _ = await executor.execute("inspect", {"paths": executor.outputs})
+        review_brief = context.split("\n\nInitial workspace inventory")[0]
         report = [message("system", REVIEWER), message(
-            "user", f"Task:\n{instruction}\n\nWorker handoff:\n{session.final_message}\n\n"
+            "user", f"Task:\n{review_brief}\n\nWorker handoff:\n{session.final_message}\n\n"
                     f"Deterministic checks of checkpoint paths:\n{observations}",
         )]
-        review_tools = [tool for tool in tools if tool["function"]["name"] in {"inspect", "view", "read_text"}]
+        review_tools = [tool for tool in tools
+                        if tool["function"]["name"] in {"inspect", "view", "read_text", "read_json"}]
         try:
             feedback = await loop(model, executor, report, review_tools, budget.review,
                                   min(end - 85, monotonic() + max(110, reserve * 0.60)))

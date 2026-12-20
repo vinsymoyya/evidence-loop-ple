@@ -1,11 +1,12 @@
-name: evidence-loop-gpt-oss-v2
+name: evidence-loop-gpt-oss-v9
 model_api: google-cloud/gpt-oss-120b
 install: >-
   uv venv --python 3.12 /opt/harness/venv
   && uv pip install --python /opt/harness/venv/bin/python -r {src}/requirements.txt
+  && /opt/harness/venv/bin/python {src}/install_data.py
 serve: /opt/harness/venv/bin/python {src}/serve.py
 env:
-  PLE_PROFILE: "balanced"
-  PLE_CONTEXT_CHARS: "16000"
+  PLE_PROFILE: "pilot"
+  PLE_CONTEXT_CHARS: "12800"
   PLE_MAX_OUTPUT_TOKENS: "2400"
-  PLE_EFFORT: "medium"
+  PLE_EFFORT: "low"

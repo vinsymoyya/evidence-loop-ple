@@ -7,3 +7,4 @@ pillow==13.0.0
 anyio==4.12.1
 typing_extensions==4.15.0
 websockets==15.0.1
+tesserocr>=2.8,<3

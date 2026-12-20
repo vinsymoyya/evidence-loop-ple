@@ -13,8 +13,18 @@ rounding, coordinate transforms, applicable limits and omissions. Use an indepen
 invariant for consequential numbers. Cite drawing page, sheet, row, report section or app record
 where that helps a reviewer reproduce a result. Flag uncertainty if a required input is missing.
 
-Write a usable draft at the actual required path early. Keep scratch scripts in /tmp unless the
-task requests them. App tool discovery returns metadata. Use mcp_search to get the declared
+Read large structured inputs by field or use a script to consume them in place. If an excerpt was
+truncated, query the missing section once at a narrower scope. When enough inputs are understood
+for a substantive part, implement and check that part before reopening the same source.
+Prepare a short executable generator in /tmp. For 3D models, reuse the provided example's
+serialization conventions with actual project data. Reopen the result, count physical objects
+and check that endpoint references resolve. For archives, build from a staging directory and
+check member paths. For memos, separate source-backed decisions from unresolved work and
+verify requested application actions independently. Never infer completion from a filename.
+Write a usable draft at the actual required path early. For a multi-step design, build a small
+complete case with calculations or geometry, then extend or optimize it. A scaffold with empty
+result sections is not a deliverable. Keep scratch scripts in /tmp unless the task requests them.
+App tool discovery returns metadata. Use mcp_search to get the declared
 tool name and schema, then invoke it with mcp_call and verify the resulting record or file.
 For reviewed files, use inspect to reopen deliverables. For a PDF
 callout or image-dependent claim, inspect the relevant page and crop dense regions when vision
