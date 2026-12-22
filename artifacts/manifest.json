@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
-  "created": "2026-12-20T07:41:11Z",
+  "created": "2026-12-22T06:32:08Z",
   "harness": {
     "name": "evidence-loop-gpt-oss-v9",
     "model_api": "google-cloud/gpt-oss-120b",
@@ -31,12 +31,12 @@
   },
   "tasks": {
     "data-center-site-model": {
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
       "run": "repair-v9a",
       "trial": "data-center-site-model__X2qRCf7",
       "ended": "ok",
       "reward": 0.147,
       "tree": "9e9942988b5556e15d5e41ca7038ddb64dbd39316c181f0a72611eca00aaeda0",
-      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
       "files": {
         "app/files/frontier__DCBim__p6_002/submission/model.ifc": "49d5bbf34274341bb75f930fdfa4e9f234ed637e"
       },
@@ -44,25 +44,13 @@
       "deleted": [],
       "skipped": []
     },
-    "data-hall-mep-routing": {
-      "run": "repair-v9a",
-      "trial": "data-hall-mep-routing__giEXJEN",
-      "ended": "harness: NonZeroAgentExitCodeError",
-      "reward": 0.0,
-      "tree": "9e9942988b5556e15d5e41ca7038ddb64dbd39316c181f0a72611eca00aaeda0",
-      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
-      "files": {},
-      "final_message": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
-      "deleted": [],
-      "skipped": []
-    },
     "landscape-sheet-revision": {
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
       "run": "repair-v9a",
       "trial": "landscape-sheet-revision__YHt7zu8",
       "ended": "ok",
       "reward": 0.025974,
       "tree": "9e9942988b5556e15d5e41ca7038ddb64dbd39316c181f0a72611eca00aaeda0",
-      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
       "files": {
         "app/files/output/review.docx": "8ff53a782902099a5f423e610e55c55704904d4b"
       },
@@ -71,12 +59,12 @@
       "skipped": []
     },
     "lv-cable-sizing": {
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
       "run": "repair-v9a",
       "trial": "lv-cable-sizing__V76g2sg",
       "ended": "ok",
       "reward": 0.0,
       "tree": "9e9942988b5556e15d5e41ca7038ddb64dbd39316c181f0a72611eca00aaeda0",
-      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
       "files": {
         "filesystem/electrical__lv_cable_sizing__blind/output/submission.zip": "b0a79675680015e505aa8cd40ac7065912bdf435"
       },
@@ -85,16 +73,54 @@
       "skipped": []
     },
     "wind-diaphragm-shear": {
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
       "run": "repair-v9a",
       "trial": "wind-diaphragm-shear__r46sMey",
       "ended": "ok",
       "reward": 0.0,
       "tree": "9e9942988b5556e15d5e41ca7038ddb64dbd39316c181f0a72611eca00aaeda0",
-      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
       "files": {
         "filesystem/final_batch4__structural_task5_wind_diaphragm_shear__blind/output/submission.zip": "48c8c03c6717695f9fea8d3ff924103465323d74"
       },
       "final_message": "9179d10bf26dffabf1590361af407d0bf52cc40e",
+      "deleted": [],
+      "skipped": []
+    },
+    "foundation-strategy": {
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "run": "repair-v9b",
+      "trial": "foundation-strategy__wpDcUzj",
+      "ended": "ok",
+      "reward": 0.0,
+      "tree": "9e9942988b5556e15d5e41ca7038ddb64dbd39316c181f0a72611eca00aaeda0",
+      "files": {},
+      "final_message": "c8389f59ff5a98b57f6df516233f24d6faa3b1c9",
+      "deleted": [],
+      "skipped": []
+    },
+    "data-hall-mep-routing": {
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "run": "repair-v9c",
+      "trial": "data-hall-mep-routing__tFzXNAE",
+      "ended": "harness: NonZeroAgentExitCodeError",
+      "reward": 0.0,
+      "tree": "9e9942988b5556e15d5e41ca7038ddb64dbd39316c181f0a72611eca00aaeda0",
+      "files": {},
+      "final_message": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "deleted": [],
+      "skipped": []
+    },
+    "fire-test-validation-memo": {
+      "run": "repair-v9d",
+      "trial": "fire-test-validation-memo__nZYqdRU",
+      "ended": "ok; graded again from its deliverables",
+      "reward": 0.4375,
+      "tree": "9e9942988b5556e15d5e41ca7038ddb64dbd39316c181f0a72611eca00aaeda0",
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "files": {
+        "app/files/output/review.docx": "04bf193e0c7291b99709726dc50d92a756d74b52"
+      },
+      "final_message": "25027fb70d42e83953d13a07c85cdf7e810cfa98",
       "deleted": [],
       "skipped": []
     }
