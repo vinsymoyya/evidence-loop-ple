@@ -209,7 +209,9 @@ def main():
             lines=[' '.join(l.split()) for l in data.splitlines() if l.strip()]
             if mode=='.ifc':
                 if p.suffix.lower()=='.json':
-                    data=data[:6200]+' ... '+data[-1450:] if len(data)>7650 else data
+                    # Keep requirements intact for numerical checks. The language
+                    # model receives its own bounded excerpt separately.
+                    if len(data)>46000:continue
                 elif p.suffix.lower()=='.md':
                     data='\n'.join(l for l in lines if re.search('property|pset|network|identity|IfcText|IfcReal|IfcInteger|[Ss]torey|[Ff]loor|[Hh]eight',l))[:1750]
                 else:continue

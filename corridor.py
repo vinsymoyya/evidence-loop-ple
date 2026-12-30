@@ -28,12 +28,14 @@ def route(source, target, obstacles, radius, boundary=None, bend_cost=0):
     """
     if not isfinite(radius) or radius < 0 or not isfinite(bend_cost) or bend_cost < 0:
         raise ValueError("invalid routing parameter")
-    if any(not all(map(isfinite,b)) or b[0]>=b[2] or b[1]>=b[3]
-           for b in [source,target,*obstacles]):
+    def point(b):
+        return b[:2]==b[2:]
+    if any(not all(map(isfinite,b)) or ((b[0]>=b[2] or b[1]>=b[3])
+           and (i>=2 or not point(b))) for i,b in enumerate([source,target,*obstacles])):
         raise ValueError("invalid footprint")
     if len(obstacles)>36 or (boundary and len(boundary)>100):
         return None
-    blocks=[source,target]+[expand(o,radius) for o in obstacles]
+    blocks=[b for b in (source,target) if not point(b)]+[expand(o,radius) for o in obstacles]
     start, goals = sides(source), set(sides(target))
     axes=[]
     for i in (0,1):
@@ -51,7 +53,14 @@ def route(source, target, obstacles, radius, boundary=None, bend_cost=0):
         if any(x<r and u>l and y<t and v>s for l,s,r,t in blocks):
             return False
         if boundary:
-            return accommodates(boundary,expand((x,y,u,v),max(radius,1e-7)))
+            # A surveyed point may be on the exact property line. A centreline
+            # may reach it, while a declared positive buffer must fit in full.
+            if radius==0:
+                eps=1e-7
+                if u==x: x,u=x-eps,u+eps
+                if v==y: y,v=y-eps,v+eps
+                return accommodates(boundary,(x,y,u,v))
+            return accommodates(boundary,expand((x,y,u,v),radius))
         return True
 
     queue, best, prev = [], {}, {}

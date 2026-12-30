@@ -18,6 +18,9 @@ def correct(design,evidence):
     # Property names are a schema, not free-form text. Prefer declarations over guesses.
     m=re.search(r'\bproperty\s+[\x60"]([^"\x60]+)[\x60"]\s*\(IfcText\)',evidence,re.I)
     if m: design['site'][1]=m[1]
+    for role,group in (('identity',design['properties']),('networks',design['site'])):
+        declared_set=re.search(r'\b'+role+r'\s+pset[^:\n]*:\s*[\x60"]([\w.-]+)[\x60"]',evidence,re.I)
+        if declared_set: group[0]=declared_set[1]
     declared=re.findall(r'[\x60"]([^"\x60\n]{1,48})[\x60"]\s*\(Ifc(?:Text|Label|Real|Integer)\)',evidence,re.I)
     for index,key in enumerate(design['properties'][1:],1):
         if key in declared:continue
@@ -34,6 +37,14 @@ def correct(design,evidence):
     if not isinstance(site,dict) or not site.get('parcel'):return design
     bounds=envelope(site['parcel'])
     program=field('program',[])
+    from site_search import solve_radial
+    try:
+        alternate=solve_radial(design,site,program,field('brief_document',''),
+                               field('output_schema',{}),field('objective',{}))
+    except (AttributeError,ValueError,KeyError,IndexError,TypeError,ArithmeticError):
+        alternate=None
+    if alternate is not None:
+        return alternate
     specs={(s.get('type'),s.get('phase')):s for s in program if isinstance(s,dict)}
     blocks=[envelope(e['polygon'],e.get('buffer_m',0)) for e in site.get('exclusions',[]) if e.get('polygon')]
     exclusions=list(blocks)
