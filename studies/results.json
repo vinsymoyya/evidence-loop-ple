@@ -1,0 +1,270 @@
+{
+  "layout": {
+    "before": {
+      "edges": 4,
+      "lines": 1,
+      "incidences": 8,
+      "reached": 4,
+      "worst_m": 82.81021,
+      "gaps_m": [
+        0.0,
+        1.11111,
+        0.0,
+        82.81021,
+        0.0,
+        11.27759,
+        0.0,
+        64.61472
+      ],
+      "other_building_hits": 0,
+      "length_m": 274.87989,
+      "union_m": 274.87989
+    },
+    "after": {
+      "edges": 4,
+      "lines": 4,
+      "incidences": 8,
+      "reached": 8,
+      "worst_m": 0.0,
+      "gaps_m": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "other_building_hits": 0,
+      "length_m": 289.88888,
+      "union_m": 289.88888
+    },
+    "frames_before": {
+      "objects": 14,
+      "explicit_frames": 0,
+      "max_level_error": null,
+      "schema_findings": 0
+    },
+    "frames_after": {
+      "objects": 14,
+      "explicit_frames": 14,
+      "max_level_error": 0.0,
+      "schema_findings": 0
+    }
+  },
+  "routing": {
+    "clearance": {
+      "0": {
+        "found": 100,
+        "valid": 100,
+        "penetrations_at_3m": 100
+      },
+      "1": {
+        "found": 100,
+        "valid": 100,
+        "penetrations_at_3m": 100
+      },
+      "3": {
+        "found": 9,
+        "valid": 9,
+        "penetrations_at_3m": 0
+      },
+      "6": {
+        "found": 1,
+        "valid": 1,
+        "penetrations_at_3m": 0
+      }
+    },
+    "transform": {
+      "reverse": 100,
+      "translate": 100,
+      "scale": 100,
+      "permute": 100
+    },
+    "bend": {
+      "cases": 120,
+      "improved": 53,
+      "extra_m": 320.0,
+      "turns_saved": 106,
+      "example": [
+        [
+          3,
+          84.0,
+          2,
+          88.0,
+          0
+        ]
+      ]
+    }
+  },
+  "drawings": {
+    "cases": 225,
+    "worst_error_ft": 1.036e-06,
+    "abstentions": 3
+  },
+  "packages": {
+    "spans": {
+      "tested": 63,
+      "agree": 63
+    },
+    "sheets": 13,
+    "header_only": 7,
+    "numeric_alerts": 5,
+    "flagged": 11
+  },
+  "selection": {
+    "retry_cases": 8,
+    "accepted": 2
+  },
+  "review": {
+    "budgets": [
+      [
+        300,
+        4,
+        8,
+        3
+      ],
+      [
+        450,
+        12,
+        12,
+        12
+      ],
+      [
+        600,
+        13,
+        15,
+        22
+      ],
+      [
+        750,
+        13,
+        23,
+        24
+      ],
+      [
+        900,
+        16,
+        23,
+        27
+      ],
+      [
+        1200,
+        21,
+        23,
+        27
+      ],
+      [
+        1500,
+        24,
+        23,
+        27
+      ],
+      [
+        1800,
+        24,
+        25,
+        27
+      ],
+      [
+        2400,
+        25,
+        25,
+        27
+      ],
+      [
+        3400,
+        26,
+        25,
+        27
+      ],
+      [
+        6000,
+        27,
+        26,
+        27
+      ]
+    ],
+    "cable": {
+      "before_ft": 4931.0,
+      "short": 32,
+      "lower_bound_ft": 5641.0,
+      "before_warnings": 8,
+      "after_warnings": 7,
+      "rows": 32,
+      "rise_range_ft": [
+        8.0,
+        52.0
+      ]
+    }
+  },
+  "balance": {
+    "synthetic_cases": 100,
+    "corruptions": 300,
+    "detected": [
+      100,
+      200,
+      300
+    ],
+    "max_clean_residual": [
+      2.842170943040401e-14,
+      1.0114131754335176e-13,
+      1.1102230246251565e-16
+    ]
+  },
+  "archived_brief_comparison": {
+    "GPT_head": {
+      "exact": 16,
+      "file": 18,
+      "app": 24,
+      "positive_app": 1,
+      "tokens": 13242,
+      "input": 10551,
+      "output": 2691,
+      "briefs": 29
+    },
+    "GPT_indexed": {
+      "exact": 27,
+      "file": 28,
+      "app": 28,
+      "positive_app": 4,
+      "tokens": 13579,
+      "input": 10644,
+      "output": 2935,
+      "briefs": 29,
+      "paired": {
+        "gains": 12,
+        "losses": 1,
+        "ties": 16,
+        "exact_sign_p": 0.00341796875
+      }
+    },
+    "Qwen_head": {
+      "exact": 5,
+      "file": 5,
+      "app": 15,
+      "positive_app": 1,
+      "tokens": 10028,
+      "input": 9200,
+      "output": 828,
+      "briefs": 29
+    },
+    "Qwen_indexed": {
+      "exact": 16,
+      "file": 16,
+      "app": 21,
+      "positive_app": 4,
+      "tokens": 9934,
+      "input": 9338,
+      "output": 596,
+      "briefs": 29,
+      "paired": {
+        "gains": 11,
+        "losses": 0,
+        "ties": 18,
+        "exact_sign_p": 0.0009765625
+      }
+    }
+  }
+}

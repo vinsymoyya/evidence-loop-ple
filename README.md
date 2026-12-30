@@ -1,5 +1,13 @@
 # Evidence Loop
 
+## Research branch
+
+[Ten engineering studies, measurements and reproducible tests](studies/README.md) accompany the [Kaggle writeup](https://www.kaggle.com/competitions/physical-engineerings-last-exam/writeups/new-writeup-1796976329656). This branch contains an experimental harness. The [submitted source and original evaluator exports](https://github.com/vinsymoyya/evidence-loop-ple/tree/bb139d6e7e1f9cdbd4c8b11966fcb2833e5089df) remain together at the selected revision.
+
+The source below can be evaluated from a fresh checkout. Never copy exports from another revision into a candidate entry.
+
+## Harness
+
 Engineering agent for Physical-Engineering's Last Exam. A bounded project reader ranks project
 files and extracts text, workbook rows, structured data and drawing annotations on the task side.
 For explicit output formats it requests a design, document body or generator from GPT-OSS 120B,
