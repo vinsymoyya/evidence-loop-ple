@@ -2,6 +2,8 @@
 
 ## Research branch
 
+[Read the illustrated engineering report](report/README.md) for the file-level failure analysis, the two-model comparison and the cost of the seven selected development trials.
+
 [Ten engineering studies, measurements and reproducible tests](studies/README.md) accompany the [Kaggle writeup](https://www.kaggle.com/competitions/physical-engineerings-last-exam/writeups/new-writeup-1796976329656). This branch contains an experimental harness. The [submitted source and original evaluator exports](https://github.com/vinsymoyya/evidence-loop-ple/tree/bb139d6e7e1f9cdbd4c8b11966fcb2833e5089df) remain together at the selected revision.
 
 The source below can be evaluated from a fresh checkout. Never copy exports from another revision into a candidate entry.
