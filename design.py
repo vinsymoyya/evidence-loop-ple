@@ -22,7 +22,22 @@ def correct(design,evidence):
         declared_set=re.search(r'\b'+role+r'\s+pset[^:\n]*:\s*[\x60"]([\w.-]+)[\x60"]',evidence,re.I)
         if declared_set: group[0]=declared_set[1]
     declared=re.findall(r'[\x60"]([^"\x60\n]{1,48})[\x60"]\s*\(Ifc(?:Text|Label|Real|Integer)\)',evidence,re.I)
+    # Infer the role from the published property declarations, independently
+    # of the model's aliases. Require one unique, correctly typed name.
+    fields=set(re.findall(r'[\x60"]([\w.-]{1,55})[\x60"]\s*\((Ifc(?:Text|Label|Real|Integer))\)',evidence,re.I))
+    roles=[(r'(?:identifier|id)$',{'ifctext','ifclabel'}),
+           (r'(?:type|usage|use|category)$',{'ifctext','ifclabel'}),
+           (r'phase(?:number|no)?$',{'ifcinteger'}),
+           (r'(?:height|elevation)(?:m)?$',{'ifcreal'}),
+           (r'(?:grossfloorarea|gfa)(?:m2|sqm)?$',{'ifcreal'})]
     for index,key in enumerate(design['properties'][1:],1):
+        if index<=len(roles):
+            pattern,types=roles[index-1]
+            specific={n for n,t in fields if t.lower() in types and
+                      re.search(pattern,re.sub(r'[_ .-]','',n.lower()))}
+            if len(specific)==1:
+                design['properties'][index]=next(iter(specific))
+                continue
         if key in declared:continue
         candidates=[k for k in declared if k.lower().endswith(key.lower()) and len(key)>=2]
         if len(candidates)==1: design['properties'][index]=candidates[0]

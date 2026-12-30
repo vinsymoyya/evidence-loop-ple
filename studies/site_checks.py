@@ -23,6 +23,13 @@ class Checks(unittest.TestCase):
         self.assertEqual(result['properties'][0],'Blocks')
         self.assertEqual(result['site'][:2],['Links','edges'])
 
+    def test_unique_role_and_type(self):
+        data=dict(properties=['Set','alias','usage','timing','H','area'],site=['S','json',{}])
+        evidence='"AssetID" (IfcText) "ServiceType" (IfcLabel) "WorkPhase" (IfcInteger) "Gross_Floor_Area_m2" (IfcReal) "Height" (IfcText)'
+        self.assertEqual(correct(data,evidence)['properties'],['Set','AssetID','ServiceType','WorkPhase','H','Gross_Floor_Area_m2'])
+        data['properties'][1]='unresolved'
+        self.assertEqual(correct(data,evidence+' "OtherId" (IfcText)')['properties'][1],'unresolved')
+
     def test_storeys(self):
         clauses=limits('No structure shall exceed 12 m. Floor-to-floor height shall be between 3 m and 4.5 m.')
         spec=dict(type='office',min_gfa_m2=780,aspect_max=1.8)
