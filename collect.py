@@ -94,8 +94,24 @@ def terms(s):
 
 def extract(p):
     ext=p.suffix.lower()
+    if ext=='.eml':
+        from email import policy
+        from email.parser import BytesParser
+        with p.open('rb') as f:
+            msg=BytesParser(policy=policy.default).parse(f)
+        body=msg.get_body(preferencelist=('plain','html'))
+        text=body.get_content() if body else ''
+        return str(msg['Date'])+' | '+str(msg['Subject'])+'\n'+re.sub('<[^>]*>',' ',text)[:12000]
     if ext=='.pdf' and shutil.which('pdftotext'):
-        return subprocess.run(['pdftotext','-f','1','-l','10',str(p),'-'],capture_output=True,timeout=8).stdout[:90000].decode(errors='ignore')
+        return subprocess.run(['pdftotext','-layout','-f','1','-l','20',str(p),'-'],capture_output=True,timeout=8).stdout[:140000].decode(errors='ignore')
+    if ext=='.pdf':
+        try:
+            import fitz
+            with fitz.open(str(p)) as f:
+                return '\n'.join(f[i].get_text() for i in range(min(20,len(f))))[:140000]
+        except ImportError:
+            from pypdf import PdfReader
+            return '\n'.join(page.extract_text() for page in PdfReader(p).pages[:16])[:140000]
     if ext=='.docx':
         with ZipFile(p) as doc:
             tree=ElementTree.fromstring(doc.read('word/document.xml'))
@@ -137,7 +153,7 @@ def main():
             for name in sorted(names):
                 p=Path(folder)/name
                 if p.is_symlink() or name.lower() in {'task.md','instruction.md'} or p.suffix.lower() not in (
-                     '.csv','.pdf','.docx','.xlsx','.txt','.md','.json','.tsv','.dxf','.ifc','.png','.jpg','.jpeg','.log'):continue
+                     '.csv','.pdf','.docx','.xlsx','.txt','.md','.json','.tsv','.dxf','.ifc','.png','.jpg','.jpeg','.log','.eml'):continue
                 files.setdefault(name,p)
     def rank(p):
         s=str(p).lower()
@@ -145,6 +161,35 @@ def main():
                 len(terms(str(p.parent))&keywords)+3*bool(re.search('template|contract|schedule|register|criteria|brief',s))
                 -12*bool(re.search('archive|superseded|obsolete',s)))
     ordered=sorted(files.values(),key=rank,reverse=True)
+    if mode=='.docx':
+        records=[]
+        ids={t for t in keywords if re.search('[0-9]',t) and not re.fullmatch('20[0-9]{2}',t)}
+        for p in ordered[:90]:
+            if p.suffix.lower() in ('.png','.jpg','.jpeg','.ifc','.dxf') or p.stat().st_size>16000000:
+                continue
+            try:
+                data=extract(p)
+            except Exception:
+                continue
+            lines=[' '.join(l.split())[:500] for l in data.splitlines() if l.strip()]
+            if not lines:continue
+            features=terms(p.stem)
+            def row_weight(x):
+                i,l=x
+                ts=terms(l)
+                return (len(keywords & ts)+6*len(ids & ts)+1.4*bool(re.search(r'\d\s*(mm|[°%]|ps[if]|ft|mph|kva|min|kg|m/s|kw|mv|kips?)\b',l,re.I))
+                        +bool(re.search(r'limit|shall|criteria|amend|revis|govern|must|maximum|minimum',l,re.I)))
+            best=sorted(enumerate(lines),key=row_weight,reverse=True)[:10]
+            value=rank(p)+2*row_weight(best[0])+2*len(features&keywords)
+            picks=sorted({0,*[i for i,l in best[:6]]})
+            block='\n'.join(lines[i][:230] for i in picks)
+            if p.suffix.lower() in ('.csv','.tsv','.log') and len(lines)>10:
+                block=lines[0][:210]+'\n'+lines[1][:210]+'\nFinal row: '+lines[-1][:225]+'\n'+block[200:]
+            records.append((value,p,block))
+        print('Available inputs:',', '.join(p.name for p in ordered[:38])[:1200])
+        for _,p,block in sorted(records,key=lambda r:-r[0])[:17]:
+            print('\nSOURCE '+p.name+'\n'+block[:790])
+        return
     if mode=='.zip' and re.search(r'circuit|conductor|riser|cable',brief,re.I):
         docs=[]
         for p in [f for f in ordered if f.suffix.lower()=='.dxf'][:28]:
