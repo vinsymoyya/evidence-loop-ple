@@ -39,6 +39,14 @@ I used the organizer’s development runner on three deliberately selected tasks
 
 The submitted revision had 0.147, 0 and 0 on these tasks locally. I kept that revision selected. This comparison uses independent generations on three tasks. It cannot estimate a score change across all 29. The later code adds segment-distance checks and protects populated sheets and drawings during a retry. I tested those additions separately with regression tests and by replaying the files. No new full-task grades are attributed to them.
 
+## Where did the token budget go?
+
+![Observed scores and the cumulative credit retained under a worker token ceiling](efficiency.png)
+
+I matched the seven selected trials by task and run ID to the [submitted manifest](https://github.com/vinsymoyya/evidence-loop-ple/blob/bb139d6e7e1f9cdbd4c8b11966fcb2833e5089df/artifacts/manifest.json). They used 51,866 worker tokens. The three trials above 6,290 tokens used 30,210 of them and earned zero. The cumulative curve includes completed runs up to each ceiling and assigns zero to the rest. It describes the observed mix of tasks. Stopping a live generation early could give a different result.
+
+The largest local grade supplies 71.7% of total credit. Removing it in a sensitivity calculation lowers the 29-slot mean from 0.02105 to 0.00596. The [two-model study](10-context.md) separately tests which delivery errors a deterministic file reader could recover without another model request.
+
 ## Reproduce the measurements
 
 Use Python 3.13. Run these commands from the research branch root. The archived input for the first two studies and the workbook audit is the publicly submitted export. The experiments only read it. Use a fresh, empty directory for the archive extraction.
@@ -51,6 +59,8 @@ tar -xf baseline.tar -C baseline
 python studies/checks.py
 python studies/bench.py baseline/artifacts
 python studies/balance.py
+python studies/comparison.py
+python studies/efficiency.py
 python studies/plots.py baseline/artifacts
 ~~~
 

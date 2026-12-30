@@ -1,8 +1,12 @@
-# 03  |  When a line fits but a corridor cannot
+# When a line fits but a service corridor cannot
+
+**Vinsy Moyya** · Spatial planning · December 2026
+
+I modelled a service corridor as a strip centred on a right-angle path. This study combines a controlled benchmark of narrow passages with a separate width sensitivity test on two generated site layouts.
 
 **Every test plan admitted a line. Only nine admitted a three-metre strip.** The difference matters because a line has no width. A service corridor occupies space on both sides of its centre.
 
-### A test with a known answer
+## A test with a known answer
 
 I generated 100 rectangular sites using seed 312. Each has five transverse barriers, each with one opening. I drew opening heights from 1, 2, 4, 7 and 10 m. The barriers touch the top and bottom boundaries. A route cannot go around the ends. The space between successive barriers lets it change height.
 
@@ -17,7 +21,7 @@ For this family, the smallest opening determines whether a strip can pass. Conta
 
 I expanded each obstacle by half the width, searched a grid built from its edges and the candidate ports, then checked every returned line independently with Shapely. The independent test used square end caps and mitred joins. At the endpoints I permitted entry into the served buildings. The acceptance count matched the opening test at all four widths.
 
-### Would a final collision check be enough?
+## Would a final collision check be enough?
 
 Widening the original centreline choices to 3 m produced an intrusion in **all 100** plans. Nine of those plans had feasible alternatives. A late rejection would therefore discard nine recoverable designs. Supplying the width during search found them.
 
@@ -25,9 +29,9 @@ The opening distribution was deliberately restrictive. The 9% yield describes th
 
 [Obstacle-avoiding routing research](https://arxiv.org/abs/2503.07268) supplied the idea of treating blocked regions during construction. The site geometry and the independent opening test are specific to this experiment.
 
-### How much wider could a fixed route be?
+## How much wider could a fixed route be?
 
-The [new export](01-connectivity.md) had two cable records with unknown width. I cannot recover a missing specification from the plan. I can ask how sensitive each path is to that specification.
+A fresh data-centre model produced by my experimental harness had two cable records with unknown width. I cannot recover a missing specification from the plan. I can ask how sensitive each path is to that specification.
 
 For a horizontal or vertical segment and an unrelated rectangular footprint, let *dx* and *dy* be the gaps between their projections, with overlapping intervals assigned zero. The first contact under square expansion occurs at a radius of **max(dx, dy)**. Take the smallest such radius over all segment and footprint pairs, then double it to get the limiting full width. This measures a fixed route. It says nothing about the widest possible route.
 
@@ -44,4 +48,8 @@ On the fresh layout each candidate reached eight of eight footprint contacts. Wi
 
 The [width calculation and tie-break](layout.py) run offline. The [measurements](results.json) include the public layout. The fresh layout is an unsubmitted development output. Only aggregate measurements are reported here.
 
-[Generator and independent checks](bench.py) · [All studies](README.md)
+## Sources and reproduction
+
+[Submitted files](https://github.com/vinsymoyya/evidence-loop-ple/tree/bb139d6e7e1f9cdbd4c8b11966fcb2833e5089df/artifacts) · [Generator and independent checks](bench.py)
+
+[Physical-Engineering’s Last Exam](https://arxiv.org/abs/2610.30537) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)

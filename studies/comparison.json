@@ -1,0 +1,219 @@
+{
+  "tokens": {
+    "GPT_indexed": 13579,
+    "GPT_head": 13242,
+    "Qwen_head": 10028,
+    "Qwen_indexed": 9934
+  },
+  "groups": [
+    {
+      "zip": "other",
+      "sole": false,
+      "errors": {
+        "GPT_head": "app",
+        "GPT_indexed": "pass",
+        "Qwen_head": "pass",
+        "Qwen_indexed": "pass"
+      },
+      "n": 1
+    },
+    {
+      "zip": "other",
+      "sole": false,
+      "errors": {
+        "GPT_head": "file",
+        "GPT_indexed": "pass",
+        "Qwen_head": "file",
+        "Qwen_indexed": "pass"
+      },
+      "n": 2
+    },
+    {
+      "zip": "other",
+      "sole": false,
+      "errors": {
+        "GPT_head": "pass",
+        "GPT_indexed": "pass",
+        "Qwen_head": "pass",
+        "Qwen_indexed": "pass"
+      },
+      "n": 1
+    },
+    {
+      "zip": "other",
+      "sole": true,
+      "errors": {
+        "GPT_head": "app",
+        "GPT_indexed": "pass",
+        "Qwen_head": "both",
+        "Qwen_indexed": "pass"
+      },
+      "n": 1
+    },
+    {
+      "zip": "other",
+      "sole": true,
+      "errors": {
+        "GPT_head": "both",
+        "GPT_indexed": "pass",
+        "Qwen_head": "both",
+        "Qwen_indexed": "pass"
+      },
+      "n": 2
+    },
+    {
+      "zip": "other",
+      "sole": true,
+      "errors": {
+        "GPT_head": "both",
+        "GPT_indexed": "pass",
+        "Qwen_head": "file",
+        "Qwen_indexed": "pass"
+      },
+      "n": 1
+    },
+    {
+      "zip": "other",
+      "sole": true,
+      "errors": {
+        "GPT_head": "file",
+        "GPT_indexed": "app",
+        "Qwen_head": "file",
+        "Qwen_indexed": "pass"
+      },
+      "n": 1
+    },
+    {
+      "zip": "other",
+      "sole": true,
+      "errors": {
+        "GPT_head": "file",
+        "GPT_indexed": "pass",
+        "Qwen_head": "file",
+        "Qwen_indexed": "file"
+      },
+      "n": 1
+    },
+    {
+      "zip": "other",
+      "sole": true,
+      "errors": {
+        "GPT_head": "file",
+        "GPT_indexed": "pass",
+        "Qwen_head": "file",
+        "Qwen_indexed": "pass"
+      },
+      "n": 4
+    },
+    {
+      "zip": "other",
+      "sole": true,
+      "errors": {
+        "GPT_head": "pass",
+        "GPT_indexed": "pass",
+        "Qwen_head": "pass",
+        "Qwen_indexed": "pass"
+      },
+      "n": 3
+    },
+    {
+      "zip": "ZIP",
+      "sole": false,
+      "errors": {
+        "GPT_head": "pass",
+        "GPT_indexed": "file",
+        "Qwen_head": "both",
+        "Qwen_indexed": "file"
+      },
+      "n": 1
+    },
+    {
+      "zip": "ZIP",
+      "sole": false,
+      "errors": {
+        "GPT_head": "pass",
+        "GPT_indexed": "pass",
+        "Qwen_head": "both",
+        "Qwen_indexed": "both"
+      },
+      "n": 1
+    },
+    {
+      "zip": "ZIP",
+      "sole": true,
+      "errors": {
+        "GPT_head": "pass",
+        "GPT_indexed": "pass",
+        "Qwen_head": "both",
+        "Qwen_indexed": "both"
+      },
+      "n": 7
+    },
+    {
+      "zip": "ZIP",
+      "sole": true,
+      "errors": {
+        "GPT_head": "pass",
+        "GPT_indexed": "pass",
+        "Qwen_head": "both",
+        "Qwen_indexed": "file"
+      },
+      "n": 2
+    },
+    {
+      "zip": "ZIP",
+      "sole": true,
+      "errors": {
+        "GPT_head": "pass",
+        "GPT_indexed": "pass",
+        "Qwen_head": "file",
+        "Qwen_indexed": "file"
+      },
+      "n": 1
+    }
+  ],
+  "selected": [
+    {
+      "task": "data-center-site-model",
+      "tokens": 4281,
+      "files": 1,
+      "grade": 0.147
+    },
+    {
+      "task": "landscape-sheet-revision",
+      "tokens": 4982,
+      "files": 1,
+      "grade": 0.025974
+    },
+    {
+      "task": "data-hall-mep-routing",
+      "tokens": 6103,
+      "files": 0,
+      "grade": 0.0
+    },
+    {
+      "task": "fire-test-validation-memo",
+      "tokens": 6290,
+      "files": 1,
+      "grade": 0.4375
+    },
+    {
+      "task": "foundation-strategy",
+      "tokens": 6384,
+      "files": 0,
+      "grade": 0.0
+    },
+    {
+      "task": "lv-cable-sizing",
+      "tokens": 11656,
+      "files": 1,
+      "grade": 0.0
+    },
+    {
+      "task": "wind-diaphragm-shear",
+      "tokens": 12170,
+      "files": 1,
+      "grade": 0.0
+    }
+  ]
+}
