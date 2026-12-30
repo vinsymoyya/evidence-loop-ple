@@ -1,5 +1,6 @@
 """Geometric checks for rectangular concept massing on bounded parcels."""
 import math,re,json
+from corridor import connect
 from parcel import accommodates
 
 def rect(r):
@@ -35,6 +36,7 @@ def correct(design,evidence):
     program=field('program',[])
     specs={(s.get('type'),s.get('phase')):s for s in program if isinstance(s,dict)}
     blocks=[envelope(e['polygon'],e.get('buffer_m',0)) for e in site.get('exclusions',[]) if e.get('polygon')]
+    exclusions=list(blocks)
     left,bottom,right,top=bounds
     scale=max(right-left,top-bottom)/90
     if scale<=0:return design
@@ -82,4 +84,4 @@ def correct(design,evidence):
                 if len(xy)==2 and a<=xy[0]+dx<=c and b<=xy[1]+dy<=d:
                     xy[0]+=dx
                     xy[1]+=dy
-    return design
+    return connect(design,exclusions,site['parcel'])

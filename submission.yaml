@@ -1,4 +1,4 @@
-name: evidence-loop-gpt-oss-v9
+name: evidence-loop-field-study
 model_api: google-cloud/gpt-oss-120b
 install: >-
   uv venv --python 3.12 /opt/harness/venv

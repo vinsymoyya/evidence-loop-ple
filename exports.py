@@ -87,7 +87,8 @@ def ifc(data):
            [('LENGTH','METRE'),('AREA','SQUARE_METRE'),('VOLUME','CUBIC_METRE')]]
     unit=add(f"IFCUNITASSIGNMENT(({','.join(units)}))")
     project=add(f"IFCPROJECT({guid()},$,'Design',$,$,$,$,({context}),{unit})")
-    site=add(f"IFCSITE({guid()},$,'Site',$,$,$,$,$,.ELEMENT.,$,$,$,$,$)")
+    site_frame=add(f"IFCLOCALPLACEMENT($,{origin})")
+    site=add(f"IFCSITE({guid()},$,'Site',$,$,{site_frame},$,$,.ELEMENT.,$,$,$,$,$)")
     group(project,[site])
     name,*keys=data['properties']
     buildings=[]
@@ -106,10 +107,14 @@ def ifc(data):
         solid=add(f"IFCEXTRUDEDAREASOLID({profile},{axis},{zdir},{real(h or .3)})")
         shape=add(f"IFCSHAPEREPRESENTATION({body},'Body','SweptSolid',({solid}))")
         product=add(f"IFCPRODUCTDEFINITIONSHAPE($,$,({shape}))")
-        obj=add(f"IFCBUILDING({guid()},$,{quote(label)},$,$,$,{product},$,.ELEMENT.,$,$,$)")
+        frame=add(f"IFCLOCALPLACEMENT({site_frame},{origin})")
+        obj=add(f"IFCBUILDING({guid()},$,{quote(label)},$,$,{frame},{product},$,.ELEMENT.,$,$,$)")
         buildings.append(obj)
-        floors=[add(f"IFCBUILDINGSTOREY({guid()},$,{quote(str(label)+'_'+str(i+1))},$,$,$,$,$,.ELEMENT.,{real(i*h/count)})")
-                for i in range(count) if h]
+        floors=[]
+        for i in range(count if h else 0):
+            elevation=i*h/count
+            level=add(f"IFCLOCALPLACEMENT({frame},{place(elevation)})")
+            floors.append(add(f"IFCBUILDINGSTOREY({guid()},$,{quote(str(label)+'_'+str(i+1))},$,$,{level},$,$,.ELEMENT.,{real(elevation)})"))
         group(obj,floors)
         props(obj,name,zip(keys,[str(label),kind,int(phase),h,w*d*count]))
     if not buildings: raise ValueError("No physical objects")

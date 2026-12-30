@@ -6,6 +6,8 @@ import httpx
 from exports import docx, ifc, IFC_REQUEST, design_format, normalize
 import harness
 from design import correct
+from handoff import prefer
+REVIEW=Path(__file__).with_name('handoff.py').read_text(encoding='utf8')
 from drawing_reader import drawing_evidence
 from delivery import destinations, excerpt
 
@@ -25,16 +27,21 @@ Read actual source data using pathlib and available libraries, resolve files fro
 Compute the most defensible feasible design you can, include a sourced design basis if requested, and match
 the prescribed filenames, JSON schemas, template columns and units. Write work incrementally. Do not submit
 empty files or copying unfilled templates. Never touch inputs, tests, the network or files outside the
-project and /tmp. Use reportlab or matplotlib for PDF, never handwrite PDF bytes. Avoid blanks for computable fields. If measured lengths are listed, load their JSON and use their actual values, accounting separately for slack and other required allowances. Only return code, no prose. Limit to 1800 tokens of Python."""
+project and /tmp. Use reportlab or matplotlib for PDF, never handwrite PDF bytes. Avoid blanks for computable fields. If measured lengths are listed, load their JSON and use their actual values, accounting separately for slack and other required allowances. Only return code, no prose. Use short loops to populate every required sheet, even the last one.
+Keep row identifiers consistent. Preserve missing information explicitly. Never invent a value to fill a cell.
+Use the evidence column distance_ft as a lower bound on the full route if available. Limit to 1800 tokens of Python."""
 PACK="""from pathlib import Path
 import zipfile,sys,os
-root=Path('/tmp/issue')
+root=Path(sys.argv[2])
 files=[p for p in root.rglob('*') if p.is_file() and not p.is_symlink() and p.stat().st_size and root.resolve() in p.resolve().parents]
 if not files: raise RuntimeError('No generated project files')
 target=Path(sys.argv[1])
 target.parent.mkdir(parents=True, exist_ok=True)
-with zipfile.ZipFile(target,'w',zipfile.ZIP_DEFLATED) as z:
+import tempfile
+with tempfile.NamedTemporaryFile(dir=target.parent,delete=False) as f: tmp=Path(f.name)
+with zipfile.ZipFile(tmp,'w',zipfile.ZIP_DEFLATED) as z:
     for p in sorted(files): z.write(p,p.relative_to(root))
+tmp.replace(target)
 print([p.name for p in files])
 """
 
@@ -130,24 +137,52 @@ async def deliver(session):
             await session.write_file(dest,text)
             note='Python source passed syntax checking. The generated geometry remains unverified.'
         else:
-            prelude="from pathlib import Path\nOUT=Path('/tmp/issue')\nOUT.mkdir(exist_ok=True)\n"
+            best=None
+            failure='No valid generator'
             for i in range(2):
+                stage='/tmp/issue_'+str(i)
+                prelude=f"from pathlib import Path\nOUT=Path('{stage}')\nOUT.mkdir(exist_ok=False)\n"
                 try:
                     text=program(text)
                 except Exception as exc:
-                    if i: return 'Generator failed the syntax check. '+str(exc)[:200]
-                    text=await answer(context[:3900]+'\nReturn a compact, complete working script for OUT. Fix '+str(exc)[:200]+'\n'+text[:6500])
-                    continue
-                await session.write_file('/tmp/build_issue.py',prelude+text)
-                run=await session.exec('cd '+shlex.quote(str(PurePosixPath(dest).parent.parent))+' && python3 /tmp/build_issue.py',180)
-                status=await session.exec(harness.python_command(PACK,dest),50)
-                if status['exit_code']==0 and (run['exit_code']==0 or i==1):
-                    note='Created package '+status['output'][:500]
-                    if run['exit_code']!=0:note+=' Partial generation. '+run['output'][-350:]
-                    break
-                if i==0:
-                    text=await answer(context[:5300]+'\nCorrect this program and write the actual files to OUT.\n'+text[:5100]+'\nFailure:\n'+run['output'][-650:])
-            else:return 'Package generation failed. '+run['output'][-500:]
+                    failure=str(exc)[:200]
+                else:
+                    await session.write_file('/tmp/build_issue.py',prelude+text)
+                    run=await session.exec('cd '+shlex.quote(str(PurePosixPath(dest).parent.parent))+' && python3 /tmp/build_issue.py',180)
+                    status=await session.exec(harness.python_command(REVIEW,stage),50)
+                    try:
+                        current=json.loads(status['output']) if status['exit_code']==0 else None
+                    except ValueError:
+                        current=None
+                    failure=run['output'][-450:] if run['exit_code'] else ''
+                    if current:
+                        current.update(failed=bool(run['exit_code']))
+                        failure+='\n'+str(current['issues'])[:750]
+                        if prefer(best,current):
+                            packed=await session.exec(harness.python_command(PACK,dest,stage),50)
+                            if packed['exit_code']==0:
+                                best=current
+                                if not best['failed'] and not best['count']:
+                                    break
+                            else:
+                                failure+=packed['output'][-240:]
+                        if not current['files']:
+                            failure+=' No nonempty outputs.'
+                    else:
+                        failure+=' Could not inspect outputs.'
+                if not i:
+                    try:
+                        text=await answer(context[:4800]+'\nRebuild in a fresh OUT. Preserve all required files. Check these diagnostics against the evidence and fix only supported errors. Do not fill unknowns with fabricated data.\n'+failure+'\nPrevious program:\n'+text[:4800])
+                    except harness.ModelError:
+                        if not best:
+                            raise
+                        break
+            if not best:
+                return 'Package generation failed. '+failure[:400]
+            note='Package members '+str(best['files'])[:500]
+            if best['failed']:
+                note+=' Generator stopped early.'
+            note+='\nReview findings: '+str(best['issues'])[:650]
     observed,_=await tools.execute('inspect',{'paths':[dest]})
     return f"Delivery check for {dest}\n{observed[:750]}\n{note}"[:8600]
 

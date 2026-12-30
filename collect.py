@@ -19,6 +19,7 @@ def measure(p):
     unit='unspecified'
     kind=''
     fields=defaultdict(list)
+    bulges=[]
     entity=False
     def record():
         if not entity or fields.get('67',['0'])[0].strip()=='1':return
@@ -31,11 +32,16 @@ def measure(p):
         else:
             pts=list(zip(map(float,fields['10']),map(float,fields['20'])))
             if int(fields.get('70',['0'])[0])&1: pts.append(pts[0])
-            if any(float(b) for b in fields['42']):
-                errors['arc_bulge_skipped']+=1
-                return
+            if len(fields['10'])!=len(fields['20']) or len(bulges)!=len(fields['10']):
+                raise ValueError('incomplete polyline')
         if len(pts)<2:return
-        length=sum(math.dist(a,b) for a,b in zip(pts,pts[1:]))
+        length=0
+        for i,(a,b) in enumerate(zip(pts,pts[1:])):
+            chord=math.dist(a,b)
+            z=abs(float(bulges[i])) if kind=='LWPOLYLINE' else 0
+            if not math.isfinite(z) or not math.isfinite(chord) or (z and not chord):
+                raise ValueError('invalid arc')
+            length+=chord*(math.atan(z)*(z+1/z) if z>1e-9 else 1)
         paths.append(dict(layer=layer,vertices=pts,drawing_length=round(length,6)))
     for i,(code,val) in enumerate(pairs+[('0','EOF')]):
         if code=='9' and val=='$INSUNITS' and i+1<len(pairs):
@@ -45,10 +51,14 @@ def measure(p):
             except (IndexError,ValueError):errors[kind]+=1
             kind=val.strip()
             fields.clear()
+            bulges.clear()
             if kind=='ENDSEC':entity=False
         elif kind=='SECTION' and code=='2':
             entity=val.strip()=='ENTITIES'
-        else:fields[code].append(val)
+        else:
+            if kind=='LWPOLYLINE' and code=='10':bulges.append('0')
+            if kind=='LWPOLYLINE' and code=='42' and bulges:bulges[-1]=val
+            fields[code].append(val)
     return dict(file=str(p),INSUNITS=unit,lines=paths,annotations=texts,skipped=dict(errors))
 
 """Identify routed plan segments and labeled vertical distances in common units."""
@@ -58,16 +68,20 @@ def link_paths(docs):
     candidates=defaultdict(list)
     vertical=defaultdict(list)
     for doc in docs:
-        if not doc or doc['INSUNITS']!='2':continue
+        if not doc:continue
+        feet={'1':1/12,'2':1,'4':1/304.8,'5':1/30.48,'6':1/0.3048}.get(doc['INSUNITS'])
+        if feet is None:continue
         name=Path(doc['file']).name
         if re.search('superseded|obsolete|void',name,re.I):continue
         for seg in doc['lines']:
             hit=re.search(r'(?:^|[-_ ])(?:route|rte|run)[-_ ](.+)$',seg['layer'],re.I)
             if hit:
-                candidates[hit[1].upper()].append((name,seg['drawing_length']))
+                candidates[hit[1].upper()].append((name,seg['drawing_length']*feet))
         for _,x,y,text in doc['annotations']:
-            m=re.fullmatch(r'\s*([\w.-]+)\s+(?:rise|vertical)\s*[:=]?\s*(\d+(?:\.\d+)?)\s*(?:ft|feet|\x27)\s*',text,re.I)
-            if m: vertical[m[1].upper()].append((name,float(m[2])))
+            m=re.fullmatch(r'\s*([\w.-]+)\s+(?:rise|vertical)\s*[:=]?\s*(\d+(?:\.\d+)?)\s*(ft|feet|\x27|mm|cm|m|in)\s*',text,re.I)
+            if m:
+                factor={'mm':1/304.8,'cm':1/30.48,'m':1/0.3048,'in':1/12}.get(m[3].lower(),1)
+                vertical[m[1].upper()].append((name,float(m[2])*factor))
     for key,records in sorted(candidates.items()):
         if len(records)!=1 or len(vertical[key])!=1:continue
         source,h=records[0]

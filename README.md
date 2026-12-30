@@ -15,4 +15,4 @@ format checks. All engineering outputs require independent review.
 
 The OCR language file comes from the Tesseract tessdata_fast project under Apache 2.0. The installer verifies its digest. The drawing reader treats extracted positions as tentative. The IFC writer checks rectangular overlap, using a conservative envelope for exclusions. This is a screening step, not engineering certification.
 
-For a simple parcel polygon the placement search tests whether a footprint crosses the boundary. For electrical drawings the reader joins uniquely labeled straight plan routes and riser annotations in feet. It excludes curved polylines and does not infer slack or installation allowances from geometry.
+For a simple parcel polygon the placement search tests whether a footprint crosses the boundary. For electrical drawings the reader joins uniquely labeled straight plan routes and riser annotations in feet. The research branch measures planar polyline arcs and normalizes explicit units and does not infer slack or installation allowances from geometry.
