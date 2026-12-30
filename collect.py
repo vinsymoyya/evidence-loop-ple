@@ -163,6 +163,7 @@ def main():
     ordered=sorted(files.values(),key=rank,reverse=True)
     if mode=='.docx':
         records=[]
+        numeric=[]
         ids={t for t in keywords if re.search('[0-9]',t) and not re.fullmatch('20[0-9]{2}',t)}
         for p in ordered[:90]:
             if p.suffix.lower() in ('.png','.jpg','.jpeg','.ifc','.dxf') or p.stat().st_size>16000000:
@@ -174,6 +175,7 @@ def main():
             lines=[' '.join(l.split())[:500] for l in data.splitlines() if l.strip()]
             if not lines:continue
             features=terms(p.stem)
+            numeric.append((p.name,data))
             def row_weight(x):
                 i,l=x
                 ts=terms(l)
@@ -186,6 +188,9 @@ def main():
             if p.suffix.lower() in ('.csv','.tsv','.log') and len(lines)>10:
                 block=lines[0][:210]+'\n'+lines[1][:210]+'\nFinal row: '+lines[-1][:225]+'\n'+block[200:]
             records.append((value,p,block))
+        if 'findings' in globals():
+            traces=findings(numeric)
+            if traces:print(traces[:1250])
         print('Available inputs:',', '.join(p.name for p in ordered[:38])[:1200])
         for _,p,block in sorted(records,key=lambda r:-r[0])[:17]:
             print('\nSOURCE '+p.name+'\n'+block[:790])
