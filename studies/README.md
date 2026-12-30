@@ -27,9 +27,21 @@ The [experimental harness](https://github.com/vinsymoyya/evidence-loop-ple/commi
 
 The [PLE paper](https://arxiv.org/abs/2610.30537) motivates evaluating delivered files across different formats. I use narrow measurements to explain file-level failure. None of the contact counts, synthetic success rates or brief-reading comparisons is an official score. These are research examples for review, with no engineering sign-off.
 
+## What survived a fresh run?
+
+I used the organizer’s development runner on three deliberately selected tasks with the experimental harness above. The worker was GPT-OSS 120B. Judge requests used GPT-OSS 20B locally. Each task ran once. All three exports passed the runner’s file-presence check.
+
+| Development task | Local grade | What I could verify in the new export |
+|---|---:|---|
+| [Site model](01-connectivity.md) | 0.000 | 14 explicit placement frames, zero of eight measured contacts, two cable widths missing |
+| [Cable sizing](07-quantities.md) | 0.000 | All 32 lengths agree, seven columns blank, no drawing entities |
+| [Wind diaphragm](08-workbooks.md) | 0.000 | Five files, zero data rows across nine lateral schedule tabs |
+
+The submitted revision had 0.147, 0 and 0 on these tasks locally. I kept that revision selected. This comparison uses independent generations on three tasks. It cannot estimate a score change across all 29. The later code adds segment-distance checks and protects populated sheets and drawings during a retry. I tested those additions separately with regression tests and by replaying the files. No new full-task grades are attributed to them.
+
 ## Reproduce the measurements
 
-Use Python 3.13. Run these commands from the research branch root. The archived input for the first five studies and the workbook audit is the publicly submitted export. The experiments only read it. Use a fresh, empty directory for the archive extraction.
+Use Python 3.13. Run these commands from the research branch root. The archived input for the first two studies and the workbook audit is the publicly submitted export. The experiments only read it. Use a fresh, empty directory for the archive extraction.
 
 ~~~bash
 python -m pip install ifcopenshell==0.8.5 shapely==2.2.0 matplotlib

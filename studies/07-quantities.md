@@ -20,7 +20,11 @@ The shortfall was 14.4% of the scheduled total. That does **not** imply a 14.4% 
 
 I applied a lower bound to an in-memory copy of the schedule, keeping other values fixed. The checker uses a 0.01 ft tolerance and reports a warning if scheduled length falls below the measured route. It permits additional length because a design may specify slack or terminations. One aggregate length warning disappeared. Seven column warnings remained, including the missing conductor size. A blank option column can be intentional and needs a reviewer.
 
-An earlier, separately generated package recovered all 32 lengths and still scored zero. The engineering question then moves to the choice of conductor, its governing checks and the evidence for every cost. I left unknowns visible.
+### A fresh development run
+
+The [experimental harness](https://github.com/vinsymoyya/evidence-loop-ple/commit/44d6a1015bb635b72ba6dacdd911b6797de71349) generated a new five-file package. I checked its schedule against the same independent route measurements. All 32 identifiers matched exactly once and **32 of 32** lengths agreed to within 0.01 ft. The sum was 5,641 ft. This time the quantities were in the actual generated file.
+
+The local task grade was still **zero** using a substitute judge. Both protection option fields, voltage drop, conductor size, conduit size and both cost fields were empty throughout the schedule. The constraints workbook contained headings only. The 25-byte DXF contained no drawing entities. Correct lengths alone leave the conductor choice, its governing checks and cost unsupported. The next [delivery check](08-workbooks.md) grew out of that drawing failure.
 
 [ExceLint](https://arxiv.org/abs/1901.11100) uses structure to identify anomalous spreadsheet formulas. I borrowed the idea of looking for a systematic break in a repeated region and supplied an external physical bound. This study does not run ExceLint.
 

@@ -4,6 +4,8 @@
       "edges": 4,
       "lines": 1,
       "incidences": 8,
+      "skipped_edges": 0,
+      "lines_without_width": 0,
       "reached": 4,
       "worst_m": 82.81021,
       "gaps_m": [
@@ -24,6 +26,8 @@
       "edges": 4,
       "lines": 4,
       "incidences": 8,
+      "skipped_edges": 0,
+      "lines_without_width": 0,
       "reached": 8,
       "worst_m": 0.0,
       "gaps_m": [
@@ -51,6 +55,71 @@
       "explicit_frames": 14,
       "max_level_error": 0.0,
       "schema_findings": 0
+    },
+    "sensitivity": [
+      {
+        "width_m": 0.25,
+        "verified": true,
+        "reached": 8,
+        "turns": 3,
+        "length_m": 289.88888,
+        "union_m": 289.88888,
+        "limit_m": 1.1111
+      },
+      {
+        "width_m": 0.5,
+        "verified": true,
+        "reached": 8,
+        "turns": 3,
+        "length_m": 289.88888,
+        "union_m": 289.88888,
+        "limit_m": 1.1111
+      },
+      {
+        "width_m": 1,
+        "verified": true,
+        "reached": 8,
+        "turns": 3,
+        "length_m": 289.88888,
+        "union_m": 289.88888,
+        "limit_m": 1.1111
+      },
+      {
+        "width_m": 2,
+        "verified": true,
+        "reached": 8,
+        "turns": 4,
+        "length_m": 289.88888,
+        "union_m": 183.66666,
+        "limit_m": 2.0
+      },
+      {
+        "width_m": 4,
+        "verified": true,
+        "reached": 8,
+        "turns": 4,
+        "length_m": 289.88888,
+        "union_m": 184.66666,
+        "limit_m": 4.0
+      },
+      {
+        "width_m": 8,
+        "verified": true,
+        "reached": 8,
+        "turns": 4,
+        "length_m": 289.88888,
+        "union_m": 186.66666,
+        "limit_m": 8.0
+      }
+    ],
+    "independent_cable_choice": {
+      "width_m": 0.25,
+      "verified": true,
+      "reached": 8,
+      "turns": 3,
+      "length_m": 289.88888,
+      "union_m": 289.88888,
+      "limit_m": 1.1111
     }
   },
   "routing": {

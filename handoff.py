@@ -102,24 +102,68 @@ def audit(name,rows,measured):
     return issues
 
 
+def drawn_entity(file):
+    """Screen text DXF group pairs for a drawing entity, ignoring tables and blocks.
+
+    This is a presence check only. A dimension or a label alone does not
+    establish that any required schedule has been drawn.
+    """
+    recognized={'LINE','LWPOLYLINE','POLYLINE','ARC','CIRCLE','ELLIPSE','TEXT',
+                'MTEXT','INSERT','DIMENSION','POINT','SPLINE','HATCH','SOLID',
+                '3DFACE','LEADER','MULTILEADER','ACAD_TABLE','MESH','3DSOLID'}
+    if file.stat().st_size>16_000_000:
+        raise ValueError('large DXF needs a dedicated reader')
+    section=None
+    with file.open('rb') as stream:
+        for code in stream:
+            value=stream.readline()
+            if not value:
+                raise ValueError('unpaired DXF group')
+            group=int(code.removeprefix(b'\xef\xbb\xbf').strip())
+            if group==999:
+                continue
+            token=value.strip().decode('latin-1').upper()
+            if group==0 and token=='SECTION':
+                section='?'
+            elif group==2 and section=='?':
+                section=token
+            elif group==0 and token in ('ENDSEC','EOF'):
+                section=None
+            elif group==0 and section=='ENTITIES' and token in recognized:
+                return True
+    return False
+
+
 def evaluate(root,measurements):
     files=sorted(p for p in root.rglob('*') if p.is_file() and not p.is_symlink() and root.resolve() in p.resolve().parents)
     warnings=[]
+    populated=[]
     for p in files:
+        name=p.relative_to(root).as_posix()
         if not p.stat().st_size:
             warnings.append(p.name+' is empty')
             continue
         try:
+            if p.suffix.lower()=='.dxf':
+                if drawn_entity(p):
+                    populated.append((name,'drawing'))
+                else:
+                    warnings.append(p.name+' has no recognized entity in ENTITIES')
             if p.suffix.lower()=='.xlsx':
                 for key,rows in sheets(p):
+                    if len(rows)>1:
+                        populated.append((name,key))
                     warnings.extend(audit(p.name+'/'+key,rows,measurements))
             if p.suffix.lower()=='.csv' and p.stat().st_size<8_000_000:
                 with p.open(encoding='utf-8-sig',newline='') as f:
-                    warnings.extend(audit(p.name,list(csv.reader(f)),measurements))
+                    rows=[r for r in csv.reader(f) if any(cell.strip() for cell in r)]
+                    if len(rows)>1:
+                        populated.append((name,'table'))
+                    warnings.extend(audit(p.name,rows,measurements))
         except Exception as exc:
             warnings.append(p.name+' inspection failed '+type(exc).__name__)
     return dict(files=[p.relative_to(root).as_posix() for p in files if p.stat().st_size],
-                count=len(warnings), issues=warnings[:16])
+                populated=populated, count=len(warnings), issues=warnings[:16])
 
 
 def prefer(previous,current):
@@ -129,6 +173,9 @@ def prefer(previous,current):
     if not previous:
         return True
     if not set(previous['files']).issubset(current['files']):
+        return False
+    if not set(map(tuple,previous.get('populated',()))).issubset(
+            map(tuple,current.get('populated',()))):
         return False
     return (current['failed'],current['count'],-len(current['files'])) < (
             previous['failed'],previous['count'],-len(previous['files']))

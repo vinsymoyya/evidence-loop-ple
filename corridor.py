@@ -1,7 +1,7 @@
 """Plan-view screening. All lengths use the same coordinate system as the layout."""
 from collections import defaultdict
 from heapq import heappush, heappop
-from math import isfinite
+from math import isfinite, hypot
 from parcel import accommodates
 
 
@@ -87,6 +87,62 @@ def route(source, target, obstacles, radius, boundary=None, bend_cost=0):
     return None
 
 
+def power_line(line):
+    return any(k in str(line.get('type','')).lower() for k in ('electric','power','cable','feeder'))
+
+
+def segment_gap(a,b,box):
+    """Euclidean segment-to-rectangle gap, including crossings and point segments."""
+    x,y=a
+    u,v=b
+    l,s,r,t=box
+    if not all(map(isfinite,(x,y,u,v,l,s,r,t))) or l>=r or s>=t:
+        raise ValueError('invalid segment or footprint')
+    dx,dy=u-x,v-y
+    lo,hi=0.,1.
+    for p,d,low,high in ((x,dx,l,r),(y,dy,s,t)):
+        if d:
+            i,j=(low-p)/d,(high-p)/d
+            lo,hi=max(lo,min(i,j)),min(hi,max(i,j))
+        elif not low<=p<=high:
+            break
+    else:
+        if lo<=hi:
+            return 0.
+    # A disjoint closest pair involves a segment endpoint or a rectangle corner.
+    gap=min(hypot(max(l-i,0.,i-r),max(s-j,0.,j-t)) for i,j in (a,b))
+    length2=dx*dx+dy*dy
+    if length2:
+        for i,j in ((l,s),(l,t),(r,s),(r,t)):
+            h=min(1.,max(0.,((i-x)*dx+(j-y)*dy)/length2))
+            gap=min(gap,hypot(x+h*dx-i,y+h*dy-j))
+    return gap
+
+
+def connection_review(data):
+    """Screen endpoint incidences even if a strip cannot be sized. No mutation."""
+    payload=data['site'][2]
+    boxes={n:(x,y,x+w,y+d) for n,_,_,x,y,w,d,*_ in data['buildings']}
+    lines={n['id']:n for n in payload['networks']}
+    if len(lines)!=len(payload['networks']) or len(boxes)!=len(data['buildings']):
+        raise ValueError('ambiguous layout identity')
+    missing=sum(power_line(n) and (not n.get('width_m') or not isfinite(n['width_m'])
+                or n['width_m']<=0) for n in lines.values())
+    skipped=0
+    gaps=[]
+    for e in payload['graph']['edges']:
+        line=lines.get(e['via'])
+        points=line.get('geom',[]) if line else []
+        if len(points)<2 or any(e[k] not in boxes for k in ('u','v')):
+            skipped+=1
+            continue
+        for k in ('u','v'):
+            gaps.append(min(segment_gap(a,b,boxes[e[k]]) for a,b in zip(points,points[1:])))
+    return dict(contacts=sum(g<=0.001 for g in gaps),checked=len(gaps),
+                max_gap_m=round(max(gaps),5) if gaps else None,
+                unknown_cable_widths=missing,unmeasured_edges=skipped)
+
+
 def connect(data, exclusions, boundary):
     """Replace a cable geometry only when every associated edge can be routed."""
     payload=data['site'][2]
@@ -100,7 +156,7 @@ def connect(data, exclusions, boundary):
         groups[edge.get('via')].append(edge)
     budget=24
     for line in list(lines):
-        if not any(k in str(line.get('type','')).lower() for k in ('electric','power','cable','feeder')):
+        if not power_line(line):
             continue
         edges=groups[line['id']]
         if not 0<len(edges)<=budget:

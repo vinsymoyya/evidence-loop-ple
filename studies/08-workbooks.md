@@ -22,6 +22,18 @@ The comparison protects the previous filenames, then prefers a clean exit, fewer
 
 [Self-Debugging](https://arxiv.org/abs/2304.05128) and [CRITIC](https://arxiv.org/abs/2305.11738) motivated the feedback step. The local addition is that an attempted repair has to earn the right to replace the previous package.
 
+### What changed on a fresh wind task?
+
+The new generation also produced five files and scored zero locally. Its separate constraints register contained three data rows. The lateral schedule had **nine tabs and zero data rows**. Every tab, including reactions, drift, convergence and cost, stopped at its header. The earlier file had three populated tabs out of ten. Because the schemas differ, I cannot use a change in tab count as a change in structural accuracy. The missing results are sufficient to withhold the design.
+
+### A file can disappear without changing its name
+
+After the fresh [cable test](07-quantities.md), I added a second check to the research code. A retry must retain the previously populated worksheet names and CSV tables. It must also retain drawings that had a recognized entity. For text DXF the reader looks for group code 0 inside the ENTITIES section, so a LINE in a block definition or in a comment cannot pass on its own.
+
+I tested a retry that fixed two blank numeric columns and emptied the drawing. The number of warnings fell from two to one. A comparison using only filenames and warning counts would have selected it. The new check rejected that retry and accepted the same table repair when it kept the drawing. A separate case lost a populated sheet inside a workbook with the same filename. The check rejected that one too.
+
+On replay the check flagged the fresh cable package’s empty drawing and headings-only register. I tested this change separately from the three-task generation. It cannot supply missing design calculations. A single recognized drawing entity may be an irrelevant label and a populated table may contain the wrong values. The check is deliberately narrow.
+
 ### Limits
 
 The current parser is for compact rectangular tables. It uses a 32 MB uncompressed workbook limit and reads up to column 256. Multiple header rows, deliberately empty optional tabs and formulas requiring a spreadsheet engine need separate treatment. No warning automatically changes a project value.

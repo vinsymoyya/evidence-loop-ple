@@ -19,6 +19,20 @@ I kept all seven rectangles, storey counts, property names and edge endpoints fi
 
 The original trunk is counted once. The increase is 15.01 m, about 5.5%. A length-only optimizer would prefer the incomplete drawing. Comparing both access and distance changes the decision.
 
+### Did the fix transfer to a fresh generation?
+
+I ran the experimental harness through the organizer’s development runner on the same site. The worker used 3,620 input and 1,876 output tokens. It produced a different plan. The local result fell from 0.147 to **zero**. This is one unpaired generation per version. The grade alone cannot identify a cause.
+
+I reopened the new IFC. Seven buildings and seven storeys had explicit frames and the schema checker reported no findings. But the two cable records had coincident geometry and no positive width. The routing step requires a width before rebuilding a group, so this output could not receive that correction. Of six graph edges, two referenced non-building objects. For the other four, **zero of eight** footprint contacts passed and the largest gap measured 210.79 m. There is no basis for a corridor-clearance claim.
+
+The first diagnostic assumed a width and could not read this model. I changed it to measure contact independently, report unresolved edges and return an unknown collision count when width is missing. The next generation should request an explicit width from the project evidence or name the unresolved input. In particular, silently borrowing the 0.5 m width from a previous generation would hide the problem.
+
+### A check that can run during generation
+
+After that run I added a small geometry routine to the experimental harness. It clips each segment against the rectangle. When they do not meet, it compares endpoint-to-box distances and corner-to-segment distances, including projections onto diagonal segments. It reports the largest gap, contacts, unresolved edges and missing widths separately. It needs no modelling application and never changes the proposed coordinates.
+
+I tested the routine against a separate Shapely calculation on 1,000 seeded segments including axial and zero-length cases. All distances agreed to ten decimal places. It reproduced the 210.79 m miss when I replayed the fresh model. That gives a reviewer a concrete failure to investigate even when a full strip cannot be tested. The [width experiment](03-clearance.md) asks a separate question about possible alternatives.
+
 ### What would block release?
 
 The exported geometry lacks the authoritative exclusion map. I supplied no parcel or external exclusions in this isolated test. A side midpoint is only a candidate entry point. An engineer still needs actual equipment terminals, bends, crossings, phase sequencing and checks against the site records. Independent branches may also be inappropriate where a shared physical trunk is mandatory.

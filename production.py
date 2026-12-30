@@ -6,6 +6,7 @@ import httpx
 from exports import docx, ifc, IFC_REQUEST, design_format, normalize
 import harness
 from design import correct
+from corridor import connection_review
 from handoff import prefer
 REVIEW=Path(__file__).with_name('handoff.py').read_text(encoding='utf8')
 from drawing_reader import drawing_evidence
@@ -128,6 +129,10 @@ async def deliver(session):
                 data=normalize(json.loads(text))
                 out=ifc(correct(data,content))
             note='Serialized '+str(len(data['buildings']))+' building solids. Geometry and feasibility require independent checking.'
+            try:
+                note+='\nPlan-view checks at 1 mm tolerance: '+json.dumps(connection_review(data))
+            except (TypeError,ValueError,IndexError,KeyError,OverflowError):
+                note+='\nCould not measure the route contacts. Check identity and coordinate data.'
             await session.write_file(dest,out)
         elif kind=='.docx':
             await session.write_file(dest,docx(text))

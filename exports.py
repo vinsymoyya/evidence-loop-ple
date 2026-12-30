@@ -15,7 +15,9 @@ corner in metres. Width extends along X and depth along Y. For gross floor area 
 Use zero height and zero storeys for below-grade ground works. The property names and set names MUST equal
 the exact names specified in the IFC contract. Specify real routes using polylines with coordinate pairs. Include the requested network and graph data
 using the exact field names and values from the project output schema. Provide via references to the correct
-network identifiers. For absent numeric properties use 0. Include every program object. Never use generic
+network identifiers. Check each line reaches the footprints it serves. For each cable look for a
+supported full corridor width in metres. Do not infer corridor width from a conductor diameter
+or a sample route. For absent numeric properties use 0. Include every program object. Never use generic
 'id' or 'use' if different property-set keys are specified in the documents."""
 
 def design_format():
